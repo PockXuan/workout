@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workout">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Workout</title>
+<style>
+:root { color-scheme: light dark; --accent: #175cd3; --on-accent: #fff; --line: #d0d5dd }
+@media (prefers-color-scheme: dark) { :root { --accent: #84b6ff; --on-accent: #0b1a30; --line: #475467 } }
+* { box-sizing: border-box }
+body { font: 17px/1.4 -apple-system, system-ui, sans-serif; max-width: 30rem; margin: auto;
+  padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)) }
+h1 { font-size: 1.6rem; margin: 0 0 1rem }
+h2 { font-size: 1.1rem; margin: 1.5rem 0 .25rem }
+label { display: block; font-size: .9rem }
+input, select, button { font: inherit; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 0 .75rem }
+input { width: 100%; font-size: 1.25rem }
+.row { display: flex; gap: .75rem; align-items: end; margin: .75rem 0 }
+.row > * { flex: 1 }
+.primary { width: 100%; background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600 }
+#timer { font-size: 2.5rem; font-variant-numeric: tabular-nums; min-height: 3.5rem; text-align: center; margin: .5rem 0 }
+ul { list-style: none; padding: 0; margin: 0 }
+li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+li button { border: 0; background: none; color: inherit }
+</style>
+</head>
+<body>
+<h1>Workout</h1>
+<form id="form">
+  <label>Exercise <input id="exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences"></label>
+  <datalist id="names"></datalist>
+  <p id="last" aria-live="polite"></p>
+  <div class="row">
+    <label>Weight (kg) <input id="weight" type="number" inputmode="decimal" min="0" step="any" required></label>
+    <label>Reps <input id="reps" type="number" inputmode="numeric" min="1" step="1" required></label>
+  </div>
+  <button class="primary">Log set</button>
+</form>
+<div id="timer" role="timer"></div>
+<div class="row">
+  <label>Rest <select id="rest">
+    <option value="60">1:00</option><option value="90">1:30</option><option value="120" selected>2:00</option>
+    <option value="180">3:00</option><option value="300">5:00</option>
+  </select></label>
+  <button id="skip" type="button">Skip rest</button>
+</div>
+<h2>Today</h2>
+<ul id="today"></ul>
+<h2>Backup</h2>
+<p>Your log is stored only on this phone.</p>
+<div class="row">
+  <button id="export" type="button">Export</button>
+  <button id="import" type="button">Restore</button>
+</div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<script type="module">
+import { today, exercises, canonicalName, lastSession, merge } from './log.js'
+
+const $ = id => document.getElementById(id)
+const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
+const text = s => `${s.weight} kg × ${s.reps}`
+
+function save(sets) {
+  try {
+    localStorage.setItem('sets', JSON.stringify(sets))
+    return true
+  } catch {
+    alert('Not saved: storage is full or blocked. Export a backup.')
+    return false
+  }
+}
+
+function render() {
+  const sets = load()
+  $('names').replaceChildren(...exercises(sets).map(e => new Option(e, e)))
+  const list = today(sets, Date.now()).reverse().map(s => {
+    const li = document.createElement('li')
+    const del = document.createElement('button')
+    del.textContent = 'Delete'
+    del.setAttribute('aria-label', `Delete ${s.exercise} ${text(s)}`)
+    del.onclick = () => {
+      if (confirm(`Delete ${s.exercise} ${text(s)}?`) && save(load().filter(x => x.at !== s.at))) render()
+    }
+    li.append(`${s.exercise}: ${text(s)}`, del)
+    return li
+  })
+  $('today').replaceChildren(...(list.length ? list : ['No sets yet.']))
+  renderLast()
+}
+
+function renderLast() {
+  const name = $('exercise').value
+  const last = lastSession(load(), name, Date.now())
+  $('last').textContent = last.length
+    ? `Last time (${new Date(last[0].at).toLocaleDateString()}): ${last.map(text).join(', ')}`
+    : name.trim() ? 'No earlier session.' : ''
+}
+
+$('exercise').oninput = () => {
+  renderLast()
+  const sets = load()
+  const name = canonicalName(sets, $('exercise').value)
+  const first = today(sets, Date.now()).findLast(s => s.exercise === name) ?? lastSession(sets, name, Date.now())[0]
+  $('weight').value = first?.weight ?? ''
+  $('reps').value = first?.reps ?? ''
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault()
+  const sets = load()
+  const exercise = canonicalName(sets, $('exercise').value)
+  if (!save([...sets, { exercise, weight: $('weight').valueAsNumber, reps: $('reps').valueAsNumber, at: Date.now() }])) return
+  document.activeElement.blur()
+  render()
+  startRest()
+}
+
+// The end time is stored, so the countdown stays right after switching apps.
+// shortcut: iOS pauses web apps when locked, so no alert then; the screen is kept on during rest instead. Go native for lock-screen alerts.
+let audio, lock
+function startRest() {
+  localStorage.setItem('restEnd', Date.now() + $('rest').value * 1000)
+  audio ??= new AudioContext() // iOS only allows sound that was set up by a tap
+  audio.resume()
+  keepAwake()
+  tick()
+}
+async function keepAwake() {
+  try {
+    await lock?.release()
+    lock = await navigator.wakeLock.request('screen')
+    if (!localStorage.getItem('restEnd')) lock.release()
+  } catch { /* unsupported or low battery: the timer still works */ }
+}
+function endRest() {
+  localStorage.removeItem('restEnd')
+  lock?.release()
+}
+function beep() {
+  if (!audio) return
+  const osc = audio.createOscillator()
+  osc.connect(audio.destination)
+  osc.start()
+  osc.stop(audio.currentTime + 0.5)
+}
+function tick() {
+  const end = Number(localStorage.getItem('restEnd'))
+  if (!end) return
+  const left = Math.ceil((end - Date.now()) / 1000)
+  if (left > 0) {
+    $('timer').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+  } else {
+    $('timer').textContent = 'Rest done'
+    beep()
+    endRest()
+  }
+}
+setInterval(tick, 250)
+$('skip').onclick = () => { endRest(); $('timer').textContent = '' }
+$('rest').value = localStorage.getItem('rest') ?? '120'
+$('rest').onchange = () => localStorage.setItem('rest', $('rest').value)
+
+$('export').onclick = async () => {
+  const file = new File([JSON.stringify(load())], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }) } catch (e) { if (e.name !== 'AbortError') alert(`Export failed: ${e.message}`) }
+    return
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(file)
+  a.download = file.name
+  a.click()
+}
+$('import').onclick = () => $('file').click()
+$('file').onchange = async () => {
+  try {
+    if (save(merge(load(), JSON.parse(await $('file').files[0].text())))) render()
+  } catch (e) { alert(`Restore failed: ${e.message}`) }
+  $('file').value = ''
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return
+  render()
+  if (localStorage.getItem('restEnd')) keepAwake()
+})
+navigator.storage?.persist?.()
+navigator.serviceWorker?.register('sw.js')
+render()
+</script>
+</body>
+</html>
