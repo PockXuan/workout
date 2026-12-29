@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, splits } from './exercises.js?v=7'
+import { barbell, bodyweight, library, splits } from './exercises.js?v=8'
 export { splits }
 
 // A set is { exercise, weight, reps, at }, where `at` (ms timestamp) also identifies it.
@@ -94,6 +94,12 @@ export function plates(weight) {
 const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== '' &&
   Number.isFinite(s.weight) && s.weight >= 0 && Number.isInteger(s.reps) && s.reps > 0 &&
   Number.isFinite(new Date(s.at).getTime()) && typeof s.at === 'number'
+
+// Rep targets may be left blank, given as one number, or typed in either order.
+export function routineItem(exercise, sets, from, to) {
+  const reps = [from ?? to, to ?? from].filter(n => n).sort((a, b) => a - b)
+  return [exercise, sets, ...reps]
+}
 
 const validRoutine = r => r && typeof r.name === 'string' && r.name.trim() !== '' && Array.isArray(r.exercises) &&
   r.exercises.every(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].trim() !== '' && e.slice(1).every(n => Number.isInteger(n) && n > 0 && n < 1000) && e.length > 1)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
+import { onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -68,6 +68,12 @@ test('a day is titled by what was trained most', () => {
   const day = [set('Crunch', 0, 1), set('bench press', 60, 2), set('Push-Up', 0, 3)]
   assert.equal(trained(day), 'Chest, Core')
   assert.equal(trained([set('My lift', 5, 1)]), 'Workout')
+})
+test('routine rep targets can be blank, single or reversed', () => {
+  assert.deepEqual(routineItem('Squat', 3), ['Squat', 3])
+  assert.deepEqual(routineItem('Squat', 3, 8), ['Squat', 3, 8, 8])
+  assert.deepEqual(routineItem('Squat', 3, undefined, 8), ['Squat', 3, 8, 8])
+  assert.deepEqual(routineItem('Squat', 3, 12, 8), ['Squat', 3, 8, 12])
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

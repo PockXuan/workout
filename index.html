@@ -25,6 +25,7 @@ input, select, button { font: inherit; color: inherit; min-height: 44px; border:
 select { width: 100%; appearance: none; -webkit-appearance: none }
 ::placeholder { color: var(--quiet); opacity: 1 }
 button:active { opacity: .6 }
+button:disabled { opacity: .4 }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
 .row { display: flex; gap: 8px; align-items: center }
 .row > input { flex: 1; min-width: 0 }
@@ -51,6 +52,17 @@ button:active { opacity: .6 }
 .routine b { font-size: 18px; font-weight: 600; flex: 1 }
 .routine p { margin: 6px 0 14px; color: var(--quiet) }
 
+/* Routine editor */
+.cancel { justify-self: start; background: none; color: var(--blue); padding-left: 0 }
+#save-edit { grid-column: 3; justify-self: end; background: none; color: var(--blue); font-weight: 600; padding-right: 0 }
+#edit-name { width: 100%; font-weight: 600 }
+.item { border-bottom: 1px solid var(--line); padding: 12px 0 }
+.item b { flex: 1; font-weight: 500 }
+.targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px }
+.targets label { font-size: 13px; color: var(--quiet) }
+.targets input { display: block; width: 100%; font-size: 17px; color: var(--ink) }
+#edit-browse { margin: 16px 0 8px }
+
 /* Open workout */
 #finish { grid-column: 3; justify-self: end; background: none; color: var(--blue); font-weight: 600; padding-right: 0 }
 #duration { color: var(--blue) }
@@ -71,8 +83,8 @@ button:active { opacity: .6 }
 .ticked .tick::before { background: var(--check); color: #fff }
 .plates svg { display: block; width: 100% }
 .plates text { font-size: 12px; font-weight: 600; text-anchor: middle }
-#browse { background: var(--fill); color: #fff; text-align: center; text-align-last: center; font-weight: 500 }
-#browse option, #browse optgroup { color: var(--ink) }
+#browse, #edit-browse { background: var(--fill); color: #fff; text-align: center; text-align-last: center; font-weight: 500 }
+#browse option, #browse optgroup, #edit-browse option, #edit-browse optgroup { color: var(--ink) }
 #pick { margin: 8px 0 24px }
 #discard { color: var(--red) }
 
@@ -130,7 +142,20 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
   <h2>Quick Start</h2>
   <button id="empty" class="outline" type="button">Start Empty Workout</button>
   <h2>Routines</h2>
+  <button id="new-routine" class="outline" type="button">New Routine</button>
   <div id="routines"></div>
+</section>
+<section id="editor" hidden>
+  <header><div><button id="cancel-edit" class="cancel" type="button">Cancel</button><h1 id="editor-title"></h1><button id="save-edit" form="edit-form">Save</button></div></header>
+  <form id="edit-form">
+    <input id="edit-name" aria-label="Routine name" placeholder="Routine name" required pattern=".*\S.*" autocomplete="off" autocapitalize="words">
+    <div id="items"></div>
+  </form>
+  <select id="edit-browse" aria-label="Add exercise to routine"></select>
+  <form id="edit-pick" class="row">
+    <input id="edit-exercise" aria-label="Exercise name" placeholder="Or type an exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="words">
+    <button>Add</button>
+  </form>
 </section>
 <section id="workout" hidden>
   <header>
@@ -143,7 +168,6 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
     <input id="name" aria-label="Exercise name" placeholder="Or type an exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="words">
     <button>Add</button>
   </form>
-  <datalist id="names"></datalist>
   <button id="discard" class="wide" type="button">Discard Workout</button>
 </section>
 <section id="finished" hidden>
@@ -193,6 +217,7 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </div>
 <input id="file" type="file" accept=".json,application/json" hidden>
 </main>
+<datalist id="names"></datalist>
 <div id="rest-bar" hidden>
   <button id="less" type="button" aria-label="15 seconds less rest">−15</button>
   <div id="timer" role="timer"></div>
@@ -206,7 +231,7 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, readBackup, merge } from './log.js?v=7'
+import { onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readBackup, merge } from './log.js?v=8'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -249,12 +274,15 @@ const saveDraft = () => save(draft, 'draft')
 const ticked = () => draft.exercises.flatMap(e => e.rows.filter(r => r.at).map(r => ({ exercise: e.exercise, ...r })))
 
 function render() {
-  $('start').hidden = !!draft
+  $('start').hidden = !!draft || !!editing
+  $('editor').hidden = !!draft || !editing
   $('workout').hidden = !draft || finishing
   $('finished').hidden = !draft || !finishing
   renderFeed()
   renderStart()
+  renderPickers()
   if (draft) renderWorkout()
+  else if (editing) renderEditor()
   renderCalendar()
   renderProgress()
 }
@@ -301,9 +329,9 @@ function renderFeed() {
 
 function renderStart() {
   const card = ({ name, exercises: list }, own) => make('div', { className: 'routine' },
-    make('div', { className: 'row' }, make('b', { textContent: name }), ...(own ? menu(`Options for routine ${name}`, [['Delete Routine', () => {
+    make('div', { className: 'row' }, make('b', { textContent: name }), ...menu(`Options for ${own ? 'routine' : 'built-in routine'} ${name}`, own ? [['Edit Routine', () => edit(name, list, name)], ['Delete Routine', () => {
       if (confirm(`Delete the routine ${name}? Your logged sets stay.`) && save(loadRoutines().filter(r => r.name !== name), 'routines')) render()
-    }]]) : [])),
+    }]] : [['Edit a Copy', () => edit(name, list)]])),
     make('p', { textContent: list.map(([e]) => e).join(', ') }),
     make('button', { className: 'primary', textContent: 'Start Routine', ariaLabel: `Start Routine ${name}`, onclick: () => begin(name, list) }))
   const own = loadRoutines()
@@ -314,14 +342,71 @@ function renderStart() {
 }
 $('empty').onclick = () => begin('Workout', [])
 
+// The routine being edited: { original, name, items: [{ exercise, sets, low, high }] }. `original` is the saved name it replaces, if any.
+let editing = null
+function edit(name, list, original) {
+  editing = { original, name, items: list.map(([exercise, sets, low, high]) => ({ exercise, sets, low, high })) }
+  render()
+  scrollTo(0, 0)
+}
+$('new-routine').onclick = () => edit('', [])
+const closeEditor = () => { editing = null; render(); scrollTo(0, 0) }
+$('cancel-edit').onclick = () => { if (confirm('Leave without saving this routine?')) closeEditor() }
+$('edit-name').oninput = () => { editing.name = $('edit-name').value }
+
+function renderEditor() {
+  const { items } = editing
+  $('editor-title').textContent = editing.original ? 'Edit Routine' : 'New Routine'
+  $('edit-name').value = editing.name
+  const move = (i, by) => () => { items.splice(i + by, 0, ...items.splice(i, 1)); renderEditor() }
+  $('items').replaceChildren(...items.map((item, i) => {
+    const field = (key, label, max, required) => make('label', {}, label, make('input', { type: 'number', inputMode: 'numeric', min: 1, max, step: 1, required,
+      value: item[key] ?? '', ariaLabel: `${item.exercise} ${label.toLowerCase()}`, onfocus: e => e.target.select(), oninput: e => { item[key] = e.target.value === '' ? undefined : e.target.valueAsNumber } }))
+    return make('div', { className: 'item' },
+      make('div', { className: 'row' }, icon(), make('b', { textContent: item.exercise }), ...menu(`Edit ${item.exercise}`, [
+        ...(i > 0 ? [['Move up', move(i, -1)]] : []),
+        ...(i < items.length - 1 ? [['Move down', move(i, 1)]] : []),
+        ['Remove exercise', () => { items.splice(i, 1); renderEditor() }]])),
+      make('div', { className: 'targets' }, field('sets', 'Sets', 20, true), field('low', 'Reps from', 999, false), field('high', 'Reps to', 999, false)))
+  }))
+  if (!items.length) $('items').append(make('p', { className: 'quiet', textContent: 'Add at least one exercise.' }))
+  $('save-edit').disabled = !items.length
+}
+function addItem(name) {
+  editing.items.push({ exercise: canonicalName(load(), name), sets: 3 })
+  renderEditor()
+  $('items').lastChild.scrollIntoView({ block: 'center' })
+}
+$('edit-browse').onchange = () => { addItem($('edit-browse').value); $('edit-browse').value = '' }
+$('edit-pick').onsubmit = e => {
+  e.preventDefault()
+  document.activeElement.blur()
+  addItem($('edit-exercise').value)
+  $('edit-exercise').value = ''
+}
+$('edit-form').onsubmit = e => {
+  e.preventDefault()
+  if (!editing.items.length) return
+  document.activeElement.blur()
+  const name = editing.name.trim()
+  const { original } = editing
+  const routine = { name, exercises: editing.items.map(i => routineItem(i.exercise, i.sets, i.low, i.high)) }
+  const all = loadRoutines()
+  if (name !== original && all.some(r => r.name === name) && !confirm(`Replace your routine ${name}?`)) return
+  const others = all.filter(r => r.name === original || r.name !== name)
+  if (save(original ? others.map(r => r.name === original ? routine : r) : [...others, routine], 'routines')) closeEditor()
+}
+
 function renderWorkout() {
   const sets = load()
   $('workout-name').textContent = draft.name
   renderTotals()
   $('cards').replaceChildren(...draft.exercises.map((e, i) => exerciseCard(e, i, lastSession(sets, e.exercise, draft.started))))
-  const groups = Object.entries(exercises(sets))
+}
+function renderPickers() {
+  const groups = Object.entries(exercises(load()))
   $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
-  options($('browse'), '+ Add Exercise', groups)
+  for (const id of ['browse', 'edit-browse']) options($(id), '+ Add Exercise', groups)
 }
 function renderTotals() {
   const done = ticked()
@@ -409,7 +494,7 @@ function exerciseCard(e, index, last) {
     make('div', { className: 'row' }, icon(),
       make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, show progress`, onclick: () => { charted = e.exercise; renderProgress(); showTab('profile') } }),
       ...options),
-    ...(e.low ? [make('p', { textContent: `Aim for ${e.low}–${e.high} reps` })] : []),
+    ...(e.low ? [make('p', { textContent: `Aim for ${e.low === e.high ? e.low : `${e.low}–${e.high}`} reps` })] : []),
     rest, table, box,
     make('button', { type: 'button', className: 'wide', textContent: '+ Add Set', ariaLabel: `Add a set of ${e.exercise}`, onclick: change(() => {
       const { weight = null, reps = null } = e.rows.at(-1) ?? {}
@@ -424,7 +509,7 @@ function addExercise(name) {
   renderWorkout()
   $('cards').lastChild.scrollIntoView({ block: 'center' })
 }
-$('browse').onchange = () => { if ($('browse').value) addExercise($('browse').value) }
+$('browse').onchange = () => { addExercise($('browse').value); $('browse').value = '' }
 $('pick').onsubmit = e => {
   e.preventDefault()
   document.activeElement.blur()
