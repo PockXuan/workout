@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { onDay, exercises, canonicalName, lastSession, progress, plates, isBarbell, merge } from './log.js'
-import { barbell, library } from './exercises.js'
+import { onDay, exercises, canonicalName, lastSession, progress, plates, plan, isBarbell, merge } from './log.js'
+import { barbell, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
 const set = (exercise, weight, t) => ({ exercise, weight, reps: 5, at: t })
@@ -38,6 +38,17 @@ test('plates fill each side of a 20 kg bar', () => {
   assert.deepEqual(plates(61), { on: [20], left: 1 })
   assert.ok(isBarbell('squat ') && !isBarbell('Leg Press'))
   assert.deepEqual(barbell.filter(b => !Object.values(library).flat().includes(b)), [])
+})
+test('plan counts sets done that day', () => {
+  assert.deepEqual(plan('Legs', sets, at(3, 12))[0], { exercise: 'Squat', target: 3, low: 6, high: 10, done: 2 })
+  assert.equal(plan('Legs', sets, at(4, 12))[0].done, 0)
+  assert.deepEqual(plan('', sets, at(3, 12)), [])
+})
+test('every planned exercise is in the library and workout names are unique', () => {
+  const known = Object.values(library).flat()
+  const workouts = Object.values(splits).flatMap(Object.entries)
+  assert.deepEqual(workouts.flatMap(([, list]) => list.map(([e]) => e)).filter(e => !known.includes(e)), [])
+  assert.equal(new Set(workouts.map(([name]) => name)).size, workouts.length)
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

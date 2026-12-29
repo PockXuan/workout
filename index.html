@@ -27,12 +27,19 @@ button { background: none; border: 1.5px solid var(--line) }
 .row { display: flex; gap: .5rem; align-items: center }
 .quiet { color: var(--quiet) }
 
+#workout { width: 100%; margin-bottom: .5rem }
+#plan { position: relative; display: flex; gap: .5rem; overflow-x: auto; margin: 0 -1rem .5rem; padding: 0 1rem; scrollbar-width: none }
+#plan:empty { display: none }
+#plan button { flex: none }
+#plan [aria-pressed=true] { border-color: var(--ink); font-weight: 700 }
+#plan .done { background: var(--done); color: #fff }
+#target { margin-bottom: 0 }
 #exercise { flex: 1; min-width: 0; font-size: 1.35rem; font-weight: 700; min-height: 56px }
 #browse { width: 6.75rem; min-height: 56px }
-#last { min-height: 1.4em }
-#bar { display: block; width: calc(100% + 2rem); margin: .5rem -1rem 0 }
+#last { min-height: 1.4em; margin-top: .25rem }
+#bar { display: block; width: calc(100% + 2rem); margin: 0 -1rem }
 #bar text { font: 14px var(--numbers); text-anchor: middle }
-#each-side { margin: 0 0 1rem }
+#each-side { margin: 0 0 .5rem }
 .new { animation: load .25s ease-out }
 @keyframes load { from { transform: translateX(60px); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .new { animation: none } }
@@ -79,12 +86,15 @@ nav button:focus-visible { outline-offset: -4px }
 <body>
 <h1>Workout</h1>
 <main id="log">
+<select id="workout" aria-label="Workout"></select>
+<div id="plan"></div>
 <form id="form">
   <div class="row">
     <input id="exercise" aria-label="Exercise" placeholder="Exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
     <select id="browse" aria-label="Browse exercises by type"></select>
   </div>
   <datalist id="names"></datalist>
+  <p id="target" hidden></p>
   <p id="last" class="quiet" aria-live="polite"></p>
   <div id="barbell">
     <svg id="bar" viewBox="0 0 390 130" aria-hidden="true"></svg>
@@ -143,7 +153,7 @@ nav button:focus-visible { outline-offset: -4px }
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { onDay, exercises, canonicalName, lastSession, progress, plates, isBarbell, merge } from './log.js?v=3'
+import { onDay, exercises, canonicalName, lastSession, progress, plates, plan, splits, isBarbell, merge } from './log.js?v=4'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -205,6 +215,7 @@ function render() {
   const list = onDay(sets, Date.now()).reverse().map(item)
   $('today').replaceChildren(...(list.length ? list : ['No sets yet.']))
   renderLast()
+  renderPlan()
   renderCalendar()
   renderProgress()
 }
@@ -338,8 +349,51 @@ function pickExercise() {
   const name = canonicalName(sets, $('exercise').value)
   const first = onDay(sets, Date.now()).findLast(s => s.exercise === name) ?? lastSession(sets, name, Date.now())[0]
   $('weight').value = first?.weight ?? ''
-  $('reps').value = first?.reps ?? ''
+  const planned = renderPlan()
+  $('reps').value = first?.reps ?? planned?.low ?? ''
   drawBar()
+}
+
+$('workout').append(new Option('Choose a workout', ''), ...Object.entries(splits).map(([split, workouts]) => {
+  const group = document.createElement('optgroup')
+  group.label = split
+  group.append(...Object.keys(workouts).map(w => new Option(w, w)))
+  return group
+}))
+$('workout').value = localStorage.getItem('workout') ?? ''
+$('workout').onchange = () => {
+  localStorage.setItem('workout', $('workout').value)
+  const steps = plan($('workout').value, load(), Date.now())
+  const next = steps.find(s => s.done < s.target) ?? steps[0]
+  if (next) $('exercise').value = next.exercise
+  pickExercise()
+}
+
+// Draws the chosen workout and returns the step for the exercise in the form, if it is part of it.
+function renderPlan() {
+  const steps = plan($('workout').value, load(), Date.now())
+  const name = $('exercise').value.trim().toLowerCase()
+  const current = steps.find(s => s.exercise.toLowerCase() === name)
+  $('plan').replaceChildren(...steps.map(s => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = `${s.exercise} ${s.done}/${s.target}`
+    button.setAttribute('aria-label', `${s.exercise}, ${s.done} of ${s.target} sets done`)
+    button.setAttribute('aria-pressed', s === current)
+    button.className = s.done >= s.target ? 'done' : ''
+    button.onclick = () => {
+      $('exercise').value = s.exercise
+      pickExercise()
+      $('plan').querySelector('[aria-pressed=true]').focus({ preventScroll: true })
+    }
+    return button
+  }))
+  $('target').hidden = !current
+  if (current) {
+    $('target').textContent = `Aim for ${current.target} sets of ${current.low}–${current.high} reps`
+    $('plan').scrollLeft = $('plan').querySelector('[aria-pressed=true]').offsetLeft - 16
+  }
+  return current
 }
 
 $('form').onsubmit = e => {

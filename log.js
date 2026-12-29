@@ -1,4 +1,5 @@
-import { barbell, library } from './exercises.js?v=3'
+import { barbell, library, splits } from './exercises.js?v=4'
+export { splits }
 
 // A set is { exercise, weight, reps, at }, where `at` (ms timestamp) also identifies it.
 // shortcut: a session is a calendar day, so training past midnight splits in two; group by time gap if that matters.
@@ -36,6 +37,14 @@ export function progress(sets, name) {
       total: session.reduce((sum, s) => sum + (weighted ? s.weight * s.reps : s.reps), 0),
     })),
   }
+}
+
+// A split's workout with how many sets of each exercise are done on the day of `now`.
+export function plan(workout, sets, now) {
+  const exercises = Object.assign({}, ...Object.values(splits))[workout] ?? []
+  return exercises.map(([exercise, target, low, high]) => ({
+    exercise, target, low, high, done: onDay(sets, now).filter(s => same(s.exercise, exercise)).length,
+  }))
 }
 
 export const isBarbell = name => barbell.some(b => same(b, name))
