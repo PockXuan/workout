@@ -9,154 +9,174 @@
 <link rel="icon" href="icon.png">
 <title>Workout</title>
 <style>
-:root { color-scheme: light dark; --floor: #e9edf0; --field: #fff; --ink: #1b232b; --quiet: #56616c; --line: #c3cbd2;
-  --go: #f7c600; --done: #1f58b8; --trace: #1f58b8; --steel: #8a96a1; --numbers: 'DIN Condensed', 'Avenir Next Condensed', system-ui, sans-serif; --nav: calc(60px + env(safe-area-inset-bottom)) }
-@media (prefers-color-scheme: dark) { :root { --floor: #232b33; --field: #303a44; --ink: #f0f3f5; --quiet: #a9b4be; --line: #4a5661; --done: #3a70d0; --trace: #8db8ff } }
+:root { color-scheme: light dark; --page: #fff; --soft: #f2f2f3; --ink: #111; --quiet: #6e6e73; --line: #e4e4e6; --blue: #1673d1; --fill: #1673d1;
+  --green: #d8f9c0; --check: #3d9a1f; --red: #d02c2c; --steel: #8e8e93; --nav: calc(56px + env(safe-area-inset-bottom)); --top: env(safe-area-inset-top) }
+@media (prefers-color-scheme: dark) { :root { --page: #000; --soft: #1c1c1e; --ink: #fff; --quiet: #98989f; --line: #2c2c2e; --blue: #4aa3ff; --green: #1c3a12; --check: #3d9a1f; --red: #ff6961 } }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body { font: 17px/1.4 -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--floor); max-width: 30rem; margin: auto;
-  padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + var(--nav)) }
-h1, h2, .big { font: 700 40px/1 var(--numbers); margin: 0; overflow-wrap: anywhere }
-h2 { font-size: 24px; margin: 24px 0 8px }
+body { font: 17px/1.35 -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--page); max-width: 30rem; margin: auto; padding: 0 16px calc(24px + var(--nav)) }
+header { position: sticky; top: 0; z-index: 2; background: var(--page); border-bottom: 1px solid var(--line); margin: 0 -16px 16px; padding: var(--top) 16px 0 }
+header > div:first-child { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 48px }
+h1 { grid-column: 2; font-size: 17px; font-weight: 600; margin: 0 }
+h2 { font-size: 18px; font-weight: 600; margin: 24px 0 12px }
+h3 { font-size: 15px; font-weight: 400; color: var(--quiet); margin: 20px 0 8px }
 p { margin: 8px 0 }
-input, select, button { font: inherit; color: inherit; min-height: 48px; border: 0; border-radius: 8px; padding: 0 12px; background: var(--field); touch-action: manipulation }
-select { width: 100%; appearance: none; -webkit-appearance: none; padding-right: 32px; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237c8894' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center }
+input, select, button { font: inherit; color: inherit; min-height: 44px; border: 0; border-radius: 8px; padding: 0 12px; background: var(--soft); touch-action: manipulation }
+select { width: 100%; appearance: none; -webkit-appearance: none }
 ::placeholder { color: var(--quiet); opacity: 1 }
-button { background: none; border: 1.5px solid var(--line) }
-button:active { opacity: .7 }
-:focus-visible { outline: 3px solid var(--trace); outline-offset: 2px }
+button:active { opacity: .6 }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
 .row { display: flex; gap: 8px; align-items: center }
+.row > input { flex: 1; min-width: 0 }
 .quiet { color: var(--quiet) }
 .unseen { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-.primary { width: 100%; min-height: 64px; border: 0; background: var(--go); color: #1b232b; font: 700 24px/1 -apple-system, system-ui, sans-serif }
+.primary { width: 100%; background: var(--fill); color: #fff; font-weight: 500 }
+.wide { width: 100% }
+.outline { width: 100%; background: none; border: 1px solid var(--line); text-align: left }
+.outline::before { content: '+'; color: var(--blue); font-size: 22px; margin-right: 12px; vertical-align: -1px }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 0 12px }
+.stats span { display: block; font-size: 13px; color: var(--quiet) }
+.icon { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; padding: 9px; color: var(--quiet); background: var(--page) }
+.menu { flex: none; width: 44px; padding: 0; background: none; color: transparent; position: relative; z-index: 1 }
+.menu option { color: var(--ink) }
+.dots { flex: none; width: 44px; margin-left: -52px; text-align: center; color: var(--blue); font-weight: 700; font-size: 20px }
 
-/* Start: routine cards, with a plate as the start button. */
-.card { background: var(--field); border-radius: 8px; padding: 12px; margin: 8px 0 }
-.routine { display: grid; grid-template-columns: 1fr 80px; gap: 12px; padding: 0 0 0 12px; overflow: hidden }
-.routine > div { padding: 12px 0 }
-.routine b { font: 700 24px/1 var(--numbers) }
-.routine p { margin: 4px 0 0; font-size: 15px }
-.start { border: 0; border-radius: 0; background: #2a3036; color: #fff; font-weight: 700 }
-.start.p0 { background: #c4262e }
-.start.p1 { background: #1f58b8 }
-.start.p2 { background: #1f7a45 }
-.remove { border: 0; color: var(--quiet); padding: 0; text-align: left }
+/* Home: past workouts */
+.post { border-bottom: 8px solid var(--soft); margin: 0 -16px 16px; padding: 0 16px 16px }
+.post h2 { margin: 2px 0 4px }
+.post .row { margin-top: 10px; gap: 12px }
 
-/* Workout */
-#top { position: sticky; top: 0; z-index: 1; background: var(--floor); margin: calc(-16px - env(safe-area-inset-top)) -16px 0; padding: calc(12px + env(safe-area-inset-top)) 16px 8px }
-#top h1 { flex: 1; font-size: 32px }
-#top p { margin: 0 }
-#finish { background: var(--go); color: #1b232b; border: 0; font-weight: 700; padding: 0 20px }
-.name { border: 0; padding: 0; font: 700 24px/1 var(--numbers); text-align: left; flex: 1 }
-.table { display: grid; grid-template-columns: 24px minmax(0, 1fr) 72px 56px 48px; gap: 4px; align-items: center; margin: 0 -12px; padding: 0 12px }
-.table > .quiet { font-size: 15px }
-.table > :nth-child(3), .table > :nth-child(4) { text-align: center }
-.card > p { margin: -4px 0 8px }
-.entry { display: contents }
-.entry input { width: 100%; padding: 4px 0 0; text-align: center; font: 700 24px/1 var(--numbers); background: var(--floor); appearance: textfield; -moz-appearance: textfield }
+/* Workout tab */
+.routine { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; margin: 0 0 12px }
+.routine b { font-size: 18px; font-weight: 600; flex: 1 }
+.routine p { margin: 6px 0 14px; color: var(--quiet) }
+
+/* Open workout */
+#finish { grid-column: 3; justify-self: end; background: none; color: var(--blue); font-weight: 600; padding-right: 0 }
+#duration { color: var(--blue) }
+.exercise { margin-bottom: 32px }
+.name { flex: 1; background: none; padding: 0; color: var(--blue); font-size: 18px; font-weight: 500; text-align: left }
+.rest { width: auto; background: none; padding: 0; color: var(--blue); font-size: 15px }
+.table { margin: 0 -16px 12px }
+.entry { display: grid; grid-template-columns: 32px minmax(0, 1fr) 72px 56px 44px; gap: 4px; align-items: center; padding: 0 16px; min-height: 48px }
+.entry:nth-child(odd) { background: var(--soft) }
+.entry:first-child { min-height: 28px; background: none; font-size: 12px; color: var(--quiet) }
+.entry > :not(:nth-child(2)) { text-align: center }
+.entry.ticked { background: var(--green) }
+.entry input { width: 100%; padding: 0; font-weight: 600; background: none; appearance: textfield; -moz-appearance: textfield }
 .entry input::-webkit-inner-spin-button { display: none; -webkit-appearance: none }
-.entry.ticked input { background: var(--done); color: #fff }
-.previous { border: 0; padding: 0; color: var(--quiet); font-size: 15px; text-align: left }
-.tick { padding: 0; font-size: 22px; font-weight: 700; color: var(--quiet) }
-.ticked .tick { background: var(--done); border-color: var(--done); color: #fff }
-.tools { display: none }
-.active .tools { display: block }
-.bar { display: block; width: calc(100% + 24px); margin: 8px -12px 0 }
-.bar text { font: 14px var(--numbers); text-anchor: middle }
-.more { margin-top: 8px }
-.more button { flex: 1; padding: 0 4px }
-.new { animation: load .25s ease-out }
-@keyframes load { from { transform: translateX(60px); opacity: 0 } }
-#pick { margin: 8px 0 }
-#pick input { flex: 1; min-width: 0 }
-#discard { width: 100%; border: 0; color: var(--quiet) }
+.previous { background: none; padding: 0; color: var(--quiet); font-size: 15px; text-align: left }
+.tick { padding: 0; background: none }
+.tick::before { content: '✓'; display: grid; place-content: center; width: 30px; height: 28px; margin: auto; border-radius: 7px; background: var(--line); color: var(--quiet); font-weight: 700 }
+.ticked .tick::before { background: var(--check); color: #fff }
+.plates svg { display: block; width: 100% }
+.plates text { font-size: 12px; font-weight: 600; text-anchor: middle }
+#browse { background: var(--fill); color: #fff; text-align: center; text-align-last: center; font-weight: 500 }
+#browse option, #browse optgroup { color: var(--ink) }
+#pick { margin: 8px 0 24px }
+#discard { color: var(--red) }
 
-/* Rest: a bar above the tabs that drains. */
-#rest-bar { position: fixed; z-index: 2; inset: auto 0 var(--nav); display: grid; grid-template-columns: 64px 1fr 64px 72px; gap: 8px; align-items: center; padding: 8px 16px; background: #fff3b8; color: #1b232b; overflow: hidden }
-#rest-bar::before { content: ''; position: absolute; inset: 0; background: var(--go); transform: scaleX(var(--left, 0)); transform-origin: left; transition: transform .25s linear }
-#rest-bar > * { position: relative; padding-inline: 0; border-color: #1b232b }
-#timer { font: 700 40px/1 var(--numbers); padding-top: 6px; text-align: center }
+/* Rest bar */
+#rest-bar { position: fixed; z-index: 3; inset: auto 0 var(--nav); display: grid; grid-template-columns: 64px 1fr 64px 72px; gap: 8px; align-items: center; padding: 12px 16px 8px; background: var(--page); border-top: 1px solid var(--line) }
+#rest-bar::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--fill); transform: scaleX(var(--left, 0)); transform-origin: left; transition: transform .25s linear }
+#rest-bar button { padding: 0 }
+#rest-bar #skip { background: var(--fill); color: #fff }
+#timer { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center }
 body.resting { padding-bottom: calc(96px + var(--nav)) }
 
-#finished .big { font-size: 64px }
-#done { margin-top: 24px }
-#save-routine input { flex: 1; min-width: 0 }
+ul { list-style: none; padding: 0; margin: 12px 0 }
+li { display: grid; gap: 8px; border-bottom: 1px solid var(--line); padding: 12px 0 }
 #records li { grid-template-columns: 1fr auto }
-ul { list-style: none; padding: 0; margin: 16px 0 }
-li { display: grid; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); padding: 12px 0 }
-li b { font: 700 24px/1 var(--numbers) }
-.set { background: var(--done); border: 0; color: #fff; font: 700 24px/1 var(--numbers); padding-top: 4px }
-.sets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
-#metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px }
-#metrics [aria-pressed=true] { background: var(--ink); color: var(--floor); border-color: var(--ink) }
+.sets { display: flex; flex-wrap: wrap; gap: 8px }
 
-#month { flex: 1 }
-.step { width: 48px; padding: 0; font-size: 24px }
-#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; margin: 16px 0 }
-#calendar button { width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; font-variant-numeric: tabular-nums }
-#calendar .done { background: var(--done); color: #fff; font-weight: 700 }
-#calendar [aria-pressed=true] { box-shadow: 0 0 0 2px var(--floor), 0 0 0 4.5px var(--ink) }
+#month { flex: 1; margin: 0 }
+.step { width: 44px; padding: 0; background: none; color: var(--blue); font-size: 26px }
+#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; margin: 12px 0 }
+#calendar button { width: 44px; padding: 0; background: none; border-radius: 50%; font-variant-numeric: tabular-nums }
+#calendar .done { background: var(--fill); color: #fff; font-weight: 600 }
+#calendar [aria-pressed=true] { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--ink) }
 #calendar [aria-current] { text-decoration: underline; text-underline-offset: 4px; font-weight: 700 }
 
-figure { margin: 24px 0 }
+figure { margin: 16px 0 }
 figure svg { display: block; width: 100%; margin-top: 8px; touch-action: pan-y }
 figure text { font-size: 12px; fill: var(--quiet) }
+#chart-exercise { background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238e8e93' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center }
+#metrics { display: flex; flex-wrap: wrap; gap: 8px }
+#metrics button { border-radius: 99px; padding: 0 18px }
+#metrics [aria-pressed=true] { background: var(--fill); color: #fff }
 table { width: 100%; border-collapse: collapse }
 th { color: var(--quiet); font-weight: 400 }
 th, td { text-align: left; border-bottom: 1px solid var(--line); height: 44px }
-summary { min-height: 48px; line-height: 48px }
+summary { min-height: 44px; line-height: 44px; color: var(--blue) }
 
-nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--field); border-top: 1px solid var(--line); height: var(--nav); padding-bottom: env(safe-area-inset-bottom) }
-nav button { flex: 1; max-width: 10rem; border: 0; border-top: 4px solid transparent; border-radius: 0; color: var(--quiet) }
-nav [aria-current] { color: var(--ink); font-weight: 700; border-top-color: var(--ink) }
+nav { position: fixed; z-index: 3; inset: auto 0 0; display: flex; justify-content: center; background: var(--page); border-top: 1px solid var(--line); height: var(--nav); padding-bottom: env(safe-area-inset-bottom) }
+nav button { flex: 1; max-width: 10rem; background: none; color: var(--quiet); font-size: 11px; padding: 0; border-radius: 0 }
+nav svg { display: block; width: 26px; height: 26px; margin: 0 auto 1px }
+nav [aria-current] { color: var(--blue) }
 nav button:focus-visible { outline-offset: -4px }
-@media (prefers-reduced-motion: reduce) { .new { animation: none } #rest-bar::before { transition: none } }
+svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+@media (prefers-reduced-motion: reduce) { #rest-bar::before { transition: none } }
 </style>
 </head>
 <body>
-<main id="log">
 <p id="status" class="unseen" role="status"></p>
+<main id="home">
+  <header><div><h1>Home</h1></div></header>
+  <div id="feed"></div>
+</main>
+<main id="log" hidden>
 <section id="start">
-  <h1>Start a workout</h1>
-  <p><button id="empty" class="primary" type="button">Start empty workout</button></p>
+  <header><div><h1>Workout</h1></div></header>
+  <h2>Quick Start</h2>
+  <button id="empty" class="outline" type="button">Start Empty Workout</button>
+  <h2>Routines</h2>
   <div id="routines"></div>
 </section>
 <section id="workout" hidden>
-  <div id="top">
-    <div class="row"><h1 id="workout-name"></h1><button id="finish" type="button">Finish</button></div>
-    <p id="totals" class="quiet"></p>
-  </div>
+  <header>
+    <div><h1 id="workout-name"></h1><button id="finish" type="button">Finish</button></div>
+    <div class="stats"><div><span>Duration</span><b id="duration"></b></div><div><span>Volume</span><b id="volume"></b></div><div><span>Sets</span><b id="set-count"></b></div></div>
+  </header>
   <div id="cards"></div>
-  <h2>Add exercise</h2>
-  <select id="browse" aria-label="Browse exercises by type"></select>
+  <select id="browse" aria-label="Add exercise"></select>
   <form id="pick" class="row">
-    <input id="name" aria-label="Exercise name" placeholder="Or type its name" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
+    <input id="name" aria-label="Exercise name" placeholder="Or type an exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="words">
     <button>Add</button>
   </form>
   <datalist id="names"></datalist>
-  <label>Rest between sets <select id="rest">
-    <option value="60">1:00</option><option value="90">1:30</option><option value="120" selected>2:00</option>
-    <option value="180">3:00</option><option value="300">5:00</option>
-  </select></label>
-  <p><button id="discard" type="button">Discard workout</button></p>
+  <button id="discard" class="wide" type="button">Discard Workout</button>
 </section>
 <section id="finished" hidden>
-  <h1 class="big" id="finished-name"></h1>
-  <p id="finished-total"></p>
+  <header><div><h1>Workout Complete</h1></div></header>
+  <h2 id="finished-name"></h2>
+  <div class="stats" id="finished-stats"></div>
   <ul id="records"></ul>
-  <h2>Save as a routine</h2>
-  <p class="quiet">Keeps these exercises and set counts, so you can start them again. A routine with the same name is replaced.</p>
+  <h2>Save as Routine</h2>
+  <p class="quiet">Keeps these exercises and set counts. A routine with the same name is replaced.</p>
   <form id="save-routine" class="row">
-    <input id="routine-name" aria-label="Routine name" placeholder="Routine name" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
+    <input id="routine-name" aria-label="Routine name" placeholder="Routine name" required pattern=".*\S.*" autocomplete="off" autocapitalize="words">
     <button>Save</button>
   </form>
-  <p><button id="done" class="primary" type="button">Done</button></p>
-  <p><button id="resume" type="button" style="width: 100%">Back to workout</button></p>
+  <p style="margin-top: 32px"><button id="done" class="primary" type="button">Done</button></p>
+  <button id="resume" class="wide" type="button">Back to Workout</button>
 </section>
 </main>
-<main id="history" hidden>
-<div class="row">
-  <h1 id="month" aria-live="polite"></h1>
+<main id="profile" hidden>
+<header><div><h1>Profile</h1></div></header>
+<p id="no-progress" class="quiet">Log a set to see your progress.</p>
+<div id="progress">
+  <figure><figcaption>Days trained per week</figcaption><svg id="weeks" viewBox="0 0 340 120" role="img"></svg></figure>
+  <h2 id="exercises-heading">Exercises</h2>
+  <select id="chart-exercise" aria-label="Exercise"></select>
+  <p id="gain"></p>
+  <figure><figcaption id="chart-label"></figcaption><svg id="chart" viewBox="0 0 340 140" role="img"></svg></figure>
+  <div id="metrics"></div>
+  <details><summary>Show numbers</summary>
+    <table><thead><tr><th>Date</th><th id="metric-head"></th></tr></thead><tbody id="numbers"></tbody></table>
+  </details>
+</div>
+<div class="row" style="margin-top: 24px">
+  <h2 id="month" aria-live="polite"></h2>
   <button id="previous" class="step" type="button" aria-label="Previous month">‹</button>
   <button id="next" class="step" type="button" aria-label="Next month">›</button>
 </div>
@@ -168,39 +188,25 @@ nav button:focus-visible { outline-offset: -4px }
 <h2>Backup</h2>
 <p class="quiet">Your log is stored only on this phone.</p>
 <div class="row">
-  <button id="export" type="button">Export</button>
-  <button id="import" type="button">Restore</button>
+  <button id="export" class="wide" type="button">Export</button>
+  <button id="import" class="wide" type="button">Restore</button>
 </div>
 <input id="file" type="file" accept=".json,application/json" hidden>
 </main>
-<main id="charts" hidden>
-<p id="no-progress">Log a set to see your progress.</p>
-<div id="progress">
-  <h1>Progress</h1>
-  <figure><figcaption>Days trained per week</figcaption><svg id="weeks" viewBox="0 0 340 120" role="img"></svg></figure>
-  <select id="chart-exercise" aria-label="Exercise"></select>
-  <h2 id="gain"></h2>
-  <figure><figcaption id="chart-label"></figcaption><svg id="chart" viewBox="0 0 340 140" role="img"></svg></figure>
-  <div id="metrics"></div>
-  <details><summary>Show numbers</summary>
-    <table><thead><tr><th>Date</th><th id="metric-head"></th></tr></thead><tbody id="numbers"></tbody></table>
-  </details>
-</div>
-</main>
 <div id="rest-bar" hidden>
-  <button id="less" type="button" aria-label="15 seconds less rest">−15 s</button>
+  <button id="less" type="button" aria-label="15 seconds less rest">−15</button>
   <div id="timer" role="timer"></div>
-  <button id="extra" type="button" aria-label="15 seconds more rest">+15 s</button>
+  <button id="extra" type="button" aria-label="15 seconds more rest">+15</button>
   <button id="skip" type="button">Skip</button>
 </div>
 <nav>
-  <button type="button" data-view="log" aria-current="page">Log</button>
-  <button type="button" data-view="history">Calendar</button>
-  <button type="button" data-view="charts">Progress</button>
+  <button type="button" data-view="home"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+  <button type="button" data-view="log"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 6v12M9 8v8M15 8v8M18 6v12"/></svg>Workout</button>
+  <button type="button" data-view="profile"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile</button>
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { onDay, exercises, canonicalName, lastSession, progress, weeks, records, volume, plates, splits, isBarbell, newExercise, readBackup, merge } from './log.js?v=6'
+import { onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, readBackup, merge } from './log.js?v=7'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -234,7 +240,7 @@ const showTab = view => {
 }
 for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => showTab(tab.dataset.view)
 
-// The open workout: { name, started, active, exercises: [{ exercise, low, high, rows: [{ weight, reps, at }] }] }.
+// The open workout: { name, started, exercises: [{ exercise, low, high, plates, rows: [{ weight, reps, at }] }] }.
 // It is stored on every change because iOS often closes web apps in the background.
 // A row has `at` once ticked, which is also when its set enters the log.
 let draft = JSON.parse(localStorage.getItem('draft') ?? 'null')
@@ -246,6 +252,7 @@ function render() {
   $('start').hidden = !!draft
   $('workout').hidden = !draft || finishing
   $('finished').hidden = !draft || !finishing
+  renderFeed()
   renderStart()
   if (draft) renderWorkout()
   renderCalendar()
@@ -254,25 +261,56 @@ function render() {
 
 function begin(name, list) {
   const sets = load()
-  draft = { name, started: Date.now(), active: 0, exercises: list.map(e => newExercise(sets, e, Date.now())) }
+  draft = { name, started: Date.now(), exercises: list.map(e => newExercise(sets, e, Date.now())) }
   finishing = false
   saveDraft()
   render()
   scrollTo(0, 0)
 }
 
+const icon = () => {
+  const span = make('span', { className: 'icon' })
+  span.innerHTML = '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 6v12M9 8v8M15 8v8M18 6v12"/></svg>'
+  return span
+}
+// A native menu behind three dots: [label, action] pairs.
+const menu = (label, items) => [
+  make('select', { className: 'menu', ariaLabel: label, onchange: e => { const run = items[e.target.value]?.[1]; e.target.value = ''; run?.() } },
+    Object.assign(new Option('', ''), { hidden: true }), ...items.map(([name], i) => new Option(name, i))),
+  make('span', { className: 'dots', ariaHidden: 'true', textContent: '⋮' })]
+const stats = pairs => pairs.map(([label, value]) => make('div', {}, make('span', { textContent: label }), value))
+const minutes = ms => ms < 3600000 ? `${Math.floor(ms / 60000)} min` : `${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}min`
+const kg = sets => `${volume(sets).toLocaleString()} kg`
+
+// shortcut: shows the 30 latest days; older ones are in the Profile calendar.
+function renderFeed() {
+  const sets = load().sort((a, b) => b.at - a.at)
+  const days = [...new Set(sets.map(s => new Date(s.at).toDateString()))].slice(0, 30)
+  $('feed').replaceChildren(...days.map(d => {
+    const done = onDay(sets, d).reverse()
+    const names = [...new Set(done.map(s => s.exercise))]
+    return make('article', { className: 'post' },
+      make('span', { className: 'quiet', textContent: new Date(done[0].at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
+      make('h2', { textContent: trained(done) }),
+      make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(done.length)]])),
+      ...names.map(n => make('div', { className: 'row' }, icon(), `${amount(done.filter(s => s.exercise === n).length, 'set')} ${n}`)))
+  }))
+  if (!days.length) $('feed').append(make('p', { className: 'quiet', textContent: 'Your workouts will show up here.' }),
+    make('button', { className: 'primary', type: 'button', textContent: 'Start a Workout', onclick: () => showTab('log') }))
+}
+
 function renderStart() {
-  const card = ({ name, exercises: list }, plate, own) => make('div', { className: 'card routine' },
-    make('div', {}, make('b', { textContent: name }), make('p', { className: 'quiet', textContent: list.map(([e]) => e).join(', ') }),
-      ...(own ? [make('button', { className: 'remove', textContent: 'Delete routine', ariaLabel: `Delete routine ${name}`, onclick: () => {
-        if (confirm(`Delete the routine ${name}? Your logged sets stay.`) && save(loadRoutines().filter(r => r.name !== name), 'routines')) render()
-      } })] : [])),
-    make('button', { className: `start ${plate}`, textContent: 'Start', ariaLabel: `Start ${name}`, onclick: () => begin(name, list) }))
+  const card = ({ name, exercises: list }, own) => make('div', { className: 'routine' },
+    make('div', { className: 'row' }, make('b', { textContent: name }), ...(own ? menu(`Options for routine ${name}`, [['Delete Routine', () => {
+      if (confirm(`Delete the routine ${name}? Your logged sets stay.`) && save(loadRoutines().filter(r => r.name !== name), 'routines')) render()
+    }]]) : [])),
+    make('p', { textContent: list.map(([e]) => e).join(', ') }),
+    make('button', { className: 'primary', textContent: 'Start Routine', ariaLabel: `Start Routine ${name}`, onclick: () => begin(name, list) }))
   const own = loadRoutines()
   $('routines').replaceChildren(
-    ...(own.length ? [make('h2', { textContent: 'Your routines' }), ...own.map(r => card(r, '', true))] : []),
-    ...Object.entries(splits).flatMap(([split, workouts]) => [make('h2', { textContent: split }),
-      ...Object.entries(workouts).map(([name, list], i) => card({ name, exercises: list }, `p${i}`))]))
+    ...(own.length ? [make('h3', { textContent: 'My Routines' }), ...own.map(r => card(r, true))] : []),
+    ...Object.entries(splits).flatMap(([split, workouts]) => [make('h3', { textContent: split }),
+      ...Object.entries(workouts).map(([name, list]) => card({ name, exercises: list }))]))
 }
 $('empty').onclick = () => begin('Workout', [])
 
@@ -283,28 +321,30 @@ function renderWorkout() {
   $('cards').replaceChildren(...draft.exercises.map((e, i) => exerciseCard(e, i, lastSession(sets, e.exercise, draft.started))))
   const groups = Object.entries(exercises(sets))
   $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
-  options($('browse'), 'Browse by type', groups)
+  options($('browse'), '+ Add Exercise', groups)
 }
 function renderTotals() {
-  $('totals').textContent = `${Math.floor((Date.now() - draft.started) / 60000)} min, ${totals(ticked())}`
+  const done = ticked()
+  $('duration').textContent = minutes(Date.now() - draft.started)
+  $('volume').textContent = kg(done)
+  $('set-count').textContent = done.length
 }
 
+// Rest time is remembered for each exercise, in seconds; 0 is off.
+const restTimes = [0, 60, 90, 120, 180, 300]
+const loadRests = () => JSON.parse(localStorage.getItem('rests') ?? '{}')
+const restFor = exercise => loadRests()[exercise] ?? 120
+
 function exerciseCard(e, index, last) {
-  const card = make('div', { className: `card${index === draft.active ? ' active' : ''}` })
-  const table = make('div', { className: 'table' }, ...['Set', 'Last', 'kg', 'Reps', ''].map(t => make('span', { className: 'quiet', textContent: t })))
-  const tools = make('div', { className: 'tools' })
+  const table = make('div', { className: 'table' }, make('div', { className: 'entry' }, ...['SET', 'PREVIOUS', 'KG', 'REPS', '✓'].map(t => make('span', { textContent: t }))))
+  const box = make('div', { className: 'plates quiet', hidden: !e.plates })
   const open = () => e.rows.filter(r => !r.at)
-  const draw = () => drawBar(tools, e.exercise, (open()[0] ?? e.rows.at(-1))?.weight)
-  const activate = () => {
-    if (draft.active === index) return
-    draft.active = index
-    saveDraft()
-    for (const [i, other] of [...$('cards').children].entries()) other.classList.toggle('active', i === index)
-  }
+  const draw = () => { if (e.plates) drawBar(box, (open()[0] ?? e.rows.at(-1))?.weight) }
+  const change = action => () => { action(); saveDraft(); renderWorkout() }
 
   e.rows.forEach((row, i) => {
     const field = (key, label, min) => make('input', { type: 'number', inputMode: key === 'weight' ? 'decimal' : 'numeric', min, step: key === 'weight' ? 'any' : '1', required: true,
-      value: row[key] ?? '', ariaLabel: `${e.exercise} set ${i + 1} ${label}`, onfocus: activate, oninput: event => {
+      value: row[key] ?? '', ariaLabel: `${e.exercise} set ${i + 1} ${label}`, onfocus: event => event.target.select(), oninput: event => {
         const input = event.target
         if (row.at && !input.checkValidity()) return
         const before = row[key]
@@ -314,7 +354,7 @@ function exerciseCard(e, index, last) {
         else if (key === 'weight') e.rows.slice(i + 1).forEach((r, n) => {
           if (r.at || r.weight !== before) return
           r.weight = row.weight
-          table.querySelectorAll('.entry')[i + 1 + n].querySelector('input').value = row.weight ?? ''
+          table.children[i + 2 + n].querySelector('input').value = row.weight ?? ''
         })
         saveDraft()
         renderTotals()
@@ -322,7 +362,7 @@ function exerciseCard(e, index, last) {
       } })
     const [weight, reps] = [field('weight', 'weight in kg', 0), field('reps', 'reps', 1)]
     const before = last[i]
-    const tick = make('button', { type: 'button', className: 'tick', textContent: '✓', ariaLabel: `${e.exercise} set ${i + 1} done`, ariaPressed: String(!!row.at), onclick: () => {
+    const tick = make('button', { type: 'button', className: 'tick', ariaLabel: `${e.exercise} set ${i + 1} done`, ariaPressed: String(!!row.at), onclick: () => {
       if (row.at) {
         if (!save(load().filter(s => s.at !== row.at))) return
         delete row.at
@@ -332,71 +372,54 @@ function exerciseCard(e, index, last) {
         if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at }])) return
         row.at = at
         charted = e.exercise
-        startRest()
+        startRest(restFor(e.exercise))
       }
-      // Move on to the next exercise that still has open sets.
-      const order = [...draft.exercises.keys()]
-      draft.active = open().length ? index : [...order.slice(index), ...order.slice(0, index)].find(n => draft.exercises[n].rows.some(r => !r.at)) ?? index
       saveDraft()
       render()
       $('cards').children[index].querySelectorAll('.tick')[i].focus({ preventScroll: true })
-      if (draft.active !== index) $('cards').children[draft.active].scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      const next = $('cards').children[index + 1]
+      if (row.at && !open().length && next) next.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     } })
     table.append(make('div', { className: `entry${row.at ? ' ticked' : ''}` },
-      make('span', { className: 'quiet', textContent: i + 1 }),
-      before ? make('button', { type: 'button', className: 'previous', textContent: text(before), ariaLabel: `Use previous: ${text(before)}`, onclick: () => {
-        if (row.at) return
-        Object.assign(row, { weight: before.weight, reps: before.reps })
-        draft.active = index
-        saveDraft()
-        render()
-      } }) : make('span', { className: 'quiet', textContent: '–' }),
+      make('b', { textContent: i + 1 }),
+      before ? make('button', { type: 'button', className: 'previous', textContent: before.weight ? `${before.weight}kg × ${before.reps}` : text(before), ariaLabel: `Use previous: ${text(before)}`,
+        onclick: change(() => { if (!row.at) Object.assign(row, { weight: before.weight, reps: before.reps }) }) }) : make('span', { className: 'quiet', textContent: '–' }),
       weight, reps, tick))
   })
 
-  const change = by => () => {
-    for (const r of open()) r.weight = Math.max(0, (r.weight ?? 0) + by)
-    saveDraft()
-    renderWorkout()
-  }
-  tools.append(make('div', { className: 'plates' }), make('div', { className: 'row more' },
-    make('button', { type: 'button', textContent: '−2.5 kg', ariaLabel: `${e.exercise}: 2.5 kg less on open sets`, onclick: change(-2.5) }),
-    make('button', { type: 'button', textContent: '+2.5 kg', ariaLabel: `${e.exercise}: 2.5 kg more on open sets`, onclick: change(2.5) })))
+  const shift = by => change(() => { for (const r of open()) r.weight = Math.max(0, (r.weight ?? 0) + by) })
+  const options = menu(`Options for ${e.exercise}`, [
+    ['Add 2.5 kg to open sets', shift(2.5)],
+    ['Take 2.5 kg off open sets', shift(-2.5)],
+    ...(isBarbell(e.exercise) ? [[e.plates ? 'Hide plates' : 'Show plates to load', change(() => { e.plates = !e.plates })]] : []),
+    ...(e.rows.length > 1 && !e.rows.at(-1).at ? [['Remove last set', change(() => e.rows.pop())]] : []),
+    ['Remove exercise', () => {
+      const done = e.rows.filter(r => r.at).map(r => r.at)
+      if (done.length && !confirm(`Remove ${e.exercise} and delete its ${amount(done.length, 'logged set')}?`)) return
+      if (!save(load().filter(s => !done.includes(s.at)))) return
+      draft.exercises.splice(index, 1)
+      saveDraft()
+      render()
+    }]])
+  const rest = make('select', { className: 'rest', ariaLabel: `Rest timer for ${e.exercise}`, onchange: event => save({ ...loadRests(), [e.exercise]: Number(event.target.value) }, 'rests') && renderWorkout() },
+    ...restTimes.map(t => new Option(`Rest Timer: ${t ? `${Math.floor(t / 60)}min ${t % 60}s` : 'Off'}`, t)))
+  rest.value = restFor(e.exercise)
   draw()
-  card.append(
-    make('div', { className: 'row' },
-      make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, show progress`, onclick: () => { charted = e.exercise; renderProgress(); showTab('charts') } }),
-      make('button', { type: 'button', className: 'remove', textContent: 'Remove', ariaLabel: `Remove ${e.exercise}`, onclick: () => {
-        const done = e.rows.filter(r => r.at).map(r => r.at)
-        if (done.length && !confirm(`Remove ${e.exercise} and delete its ${amount(done.length, 'logged set')}?`)) return
-        if (!save(load().filter(s => !done.includes(s.at)))) return
-        draft.exercises.splice(index, 1)
-        draft.active = Math.max(0, Math.min(draft.active - (index < draft.active), draft.exercises.length - 1))
-        saveDraft()
-        render()
-      } })),
-    ...(e.low ? [make('p', { className: 'quiet', textContent: `Aim for ${e.low}–${e.high} reps` })] : []),
-    table, tools,
-    make('div', { className: 'row more' },
-      make('button', { type: 'button', textContent: '+ Add set', ariaLabel: `Add a set of ${e.exercise}`, onclick: () => {
-        const { weight = null, reps = null } = e.rows.at(-1) ?? {}
-        e.rows.push({ weight, reps })
-        draft.active = index
-        saveDraft()
-        renderWorkout()
-      } }),
-      ...(e.rows.length > 1 && !e.rows.at(-1).at ? [make('button', { type: 'button', textContent: 'Remove set', ariaLabel: `Remove the last set of ${e.exercise}`, onclick: () => {
-        e.rows.pop()
-        saveDraft()
-        renderWorkout()
-      } })] : [])))
-  return card
+  return make('section', { className: 'exercise' },
+    make('div', { className: 'row' }, icon(),
+      make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, show progress`, onclick: () => { charted = e.exercise; renderProgress(); showTab('profile') } }),
+      ...options),
+    ...(e.low ? [make('p', { textContent: `Aim for ${e.low}–${e.high} reps` })] : []),
+    rest, table, box,
+    make('button', { type: 'button', className: 'wide', textContent: '+ Add Set', ariaLabel: `Add a set of ${e.exercise}`, onclick: change(() => {
+      const { weight = null, reps = null } = e.rows.at(-1) ?? {}
+      e.rows.push({ weight, reps })
+    }) }))
 }
 
 function addExercise(name) {
   const sets = load()
   draft.exercises.push(newExercise(sets, [canonicalName(sets, name), 3], draft.started))
-  draft.active = draft.exercises.length - 1
   saveDraft()
   renderWorkout()
   $('cards').lastChild.scrollIntoView({ block: 'center' })
@@ -428,8 +451,8 @@ $('finish').onclick = () => {
   if (!done.length) return $('discard').onclick()
   finishing = true
   endRest()
-  $('finished-name').textContent = `${draft.name} done`
-  $('finished-total').textContent = $('totals').textContent
+  $('finished-name').textContent = draft.name
+  $('finished-stats').replaceChildren(...stats([['Duration', minutes(Date.now() - draft.started)], ['Volume', kg(done)], ['Sets', String(done.length)]]))
   const names = done.map(s => s.exercise)
   $('records').replaceChildren(...records(load(), draft.started).filter(r => names.includes(r.exercise))
     .map(r => make('li', {}, `New best: ${r.exercise}`, make('b', { textContent: `${r.best} ${r.unit}` }))))
@@ -452,7 +475,6 @@ $('save-routine').onsubmit = e => {
 function setButton(s) {
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'set'
   button.textContent = text(s)
   button.setAttribute('aria-label', `Delete ${s.exercise} ${text(s)}`)
   button.onclick = () => {
@@ -479,27 +501,26 @@ const looks = {
   25: ['#c4262e', '#fff', 96], 20: ['#1f58b8', '#fff', 96], 15: ['#f7c600', '#1b232b', 96], 10: ['#1f7a45', '#fff', 96],
   5: ['#fff', '#1b232b', 60], 2.5: ['#2a3036', '#fff', 50], 1.25: ['#aab4bd', '#1b232b', 40],
 }
-function drawBar(tools, exercise, weight) {
-  const box = tools.querySelector('.plates')
-  if (!box || !isBarbell(exercise)) return
+function drawBar(box, weight) {
   const { on, left } = weight >= 20 && weight <= 600 ? plates(weight) : { on: [], left: 0 }
   const width = Math.min(30, 270 / on.length)
-  box.innerHTML = '<svg class="bar" viewBox="0 0 390 100" aria-hidden="true"><path d="M0 46h70v8H0zM84 41h306v18H84z" fill="var(--steel)"/><rect x="70" y="33" width="14" height="34" rx="3" fill="var(--quiet)"/>' +
+  box.innerHTML = '<svg viewBox="0 0 358 100" aria-hidden="true"><path d="M0 46h50v8H0zM64 41h294v18H64z" fill="var(--steel)"/><rect x="50" y="33" width="14" height="34" rx="3" fill="var(--quiet)"/>' +
     on.map((p, i) => {
       const [fill, ink, height] = looks[p]
-      const x = 86 + i * width
-      return `<g class="${box.loaded && box.loaded[i] !== p ? 'new' : ''}"><rect x="${x}" y="${50 - height / 2}" width="${width - 2}" height="${height}" rx="4" fill="${fill}" stroke="var(--steel)" stroke-width=".75"/><text x="${x + width / 2 - 1}" y="56" fill="${ink}">${p}</text></g>`
+      const x = 66 + i * width
+      return `<rect x="${x}" y="${50 - height / 2}" width="${width - 2}" height="${height}" rx="4" fill="${fill}" stroke="var(--steel)" stroke-width=".75"/><text x="${x + width / 2 - 1}" y="54" fill="${ink}">${p}</text>`
     }).join('') + '</svg>'
-  box.loaded = on
-  box.append(make('span', { className: 'quiet', textContent: on.length ? `Each side: ${on.join(' + ')}${left ? ` (${left} kg short in total)` : ''}`
+  box.append(make('p', { textContent: on.length ? `Each side: ${on.join(' + ')}${left ? ` (${left} kg short in total)` : ''}`
     : weight === 20 ? 'Just the 20 kg bar' : weight < 20 ? 'Lighter than a 20 kg bar' : 'Enter a weight to see the plates for a 20 kg bar' }))
 }
 
 // The end time is stored, so the countdown stays right after switching apps.
 // shortcut: iOS pauses web apps when locked, so no alert then; the screen is kept on during rest instead. Go native for lock-screen alerts.
 let audio, lock
-function startRest() {
-  localStorage.setItem('restEnd', Date.now() + $('rest').value * 1000)
+function startRest(seconds) {
+  if (!seconds) return endRest()
+  localStorage.setItem('restTotal', seconds)
+  localStorage.setItem('restEnd', Date.now() + seconds * 1000)
   $('status').textContent = ''
   audio ??= new AudioContext() // iOS only allows sound that was set up by a tap
   audio.resume()
@@ -536,7 +557,7 @@ function tick() {
     $('rest-bar').hidden = false
     document.body.classList.add('resting')
     $('timer').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-    $('rest-bar').style.setProperty('--left', Math.min(1, left / $('rest').value))
+    $('rest-bar').style.setProperty('--left', Math.min(1, left / Number(localStorage.getItem('restTotal') ?? 120)))
   } else {
     $('status').textContent = 'Rest done'
     beep()
@@ -551,8 +572,6 @@ const adjustRest = by => () => {
 $('less').onclick = adjustRest(-15)
 $('extra').onclick = adjustRest(15)
 $('skip').onclick = endRest
-$('rest').value = localStorage.getItem('rest') ?? '120'
-$('rest').onchange = () => localStorage.setItem('rest', $('rest').value)
 
 let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 let picked
@@ -642,7 +661,7 @@ function drawWeeks(list) {
   $('weeks').innerHTML = '<path d="M0 96H340" stroke="var(--line)"/>' + list.map((w, i) => {
     const x = i * 42.5 + 21.25
     const height = w.days / 7 * 76
-    return (w.days ? `<path d="M${x - 10} 96v${-height + 4}q0 -4 4 -4h12q4 0 4 4v${height - 4}z" fill="var(--trace)"/>` : '') +
+    return (w.days ? `<path d="M${x - 10} 96v${-height + 4}q0 -4 4 -4h12q4 0 4 4v${height - 4}z" fill="var(--blue)"/>` : '') +
       `<text x="${x}" y="${90 - height}" text-anchor="middle">${w.days}</text>`
   }).join('') + `<text x="0" y="114">Week of ${label(list[0])}</text><text x="340" y="114" text-anchor="end">This week</text>`
   $('weeks').setAttribute('aria-label', list.map(w => `Week of ${label(w)}: ${w.days}`).join('; '))
@@ -660,9 +679,10 @@ function drawChart([key, name, unit], points) {
   const date = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })
   const grid = [...new Map([points[values.indexOf(low)], points[values.indexOf(high)]].map(p => [p[key], p])).values()]
   svg.innerHTML = grid.map(p => `<path d="M${left} ${y(p)}H${right}" stroke="var(--line)"/><text x="${left - 8}" y="${y(p) + 4}" text-anchor="end">${p[key].toLocaleString(undefined, { maximumFractionDigits: p[key] < 1000 ? 2 : 0 })}</text>`).join('') +
-    `<polyline points="${points.map(p => `${x(p)},${y(p)}`).join(' ')}" fill="none" stroke="var(--trace)" stroke-width="2" stroke-linejoin="round"/>` +
+    `<polyline points="${points.map(p => `${x(p)},${y(p)}`).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/>` +
     (end === start ? '' : `<text x="${left}" y="134">${date(start)}</text><text x="${right}" y="134" text-anchor="end">${date(end)}</text>`) +
-    `<circle r="5" fill="var(--trace)"/>`
+    points.map(p => `<circle r="3" cx="${x(p)}" cy="${y(p)}" fill="var(--blue)"/>`).join('') +
+    `<circle r="6" fill="var(--blue)"/>`
   const show = p => {
     svg.lastChild.setAttribute('cx', x(p))
     svg.lastChild.setAttribute('cy', y(p))
@@ -704,6 +724,7 @@ document.addEventListener('visibilitychange', () => {
 })
 navigator.storage?.persist?.()
 navigator.serviceWorker?.register('sw.js')
+showTab(draft ? 'log' : 'home')
 render()
 tick()
 </script>

@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, splits } from './exercises.js?v=6'
+import { barbell, bodyweight, library, splits } from './exercises.js?v=7'
 export { splits }
 
 // A set is { exercise, weight, reps, at }, where `at` (ms timestamp) also identifies it.
@@ -51,6 +51,12 @@ export function newExercise(sets, [exercise, count, low, high], now) {
     const { weight, reps } = last[i] ?? last.at(-1) ?? blank
     return { weight, reps }
   }) }
+}
+
+// A title for a day's sets: the types trained most, such as "Chest, Triceps".
+export function trained(sets) {
+  const counts = Object.entries(library).map(([type, names]) => [type, sets.filter(s => names.some(n => same(n, s.exercise))).length])
+  return counts.filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([type]) => type).join(', ') || 'Workout'
 }
 
 export const volume = sets => sets.reduce((sum, s) => sum + s.weight * s.reps, 0)

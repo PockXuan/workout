@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, readBackup, weeks, records, volume, isBarbell, merge } from './log.js'
+import { onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -63,6 +63,11 @@ test('backups read both formats and reject bad routines', () => {
   assert.deepEqual(readBackup(sets), { sets, routines: [] })
   assert.deepEqual(readBackup({ sets, routines }), { sets, routines })
   for (const bad of [null, {}, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }]) assert.throws(() => readBackup(bad))
+})
+test('a day is titled by what was trained most', () => {
+  const day = [set('Crunch', 0, 1), set('bench press', 60, 2), set('Push-Up', 0, 3)]
+  assert.equal(trained(day), 'Chest, Core')
+  assert.equal(trained([set('My lift', 5, 1)]), 'Workout')
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)
