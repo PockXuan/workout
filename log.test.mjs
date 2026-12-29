@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
+import { guide } from './guides.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -115,6 +116,14 @@ test('cues survive with or without rep targets', () => {
   assert.deepEqual(readItem(['Dip', 3, 6, 8, 'Slow']), { exercise: 'Dip', sets: 3, low: 6, high: 8, cue: 'Slow' })
   assert.equal(newExercise([], ['Push-Up Plus', 3, 'To failure'], 0).rows[0].reps, null)
   for (const list of Object.values(splits).flatMap(Object.values)) readBackup({ sets: [], routines: [{ name: 'x', exercises: list }] })
+})
+test('every exercise has a guide', () => {
+  for (const name of Object.values(library).flat()) {
+    const g = guide(name)
+    assert.ok(g && /^[\w-]{11}$/.test(g.video) && g.main && g.steps.length >= 4 && g.steps.every(s => /[.]$/.test(s)), name)
+  }
+  assert.equal(guide(' bench press ').main, 'Chest')
+  assert.equal(guide('My lift'), null)
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

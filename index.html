@@ -59,12 +59,24 @@ button:disabled { opacity: .4 }
 .routine b { font-size: 18px; font-weight: 600; flex: 1 }
 .routine p { margin: 6px 0 14px; color: var(--quiet) }
 
+/* Exercise guide */
+dialog { width: 100%; max-width: 30rem; height: 100%; max-height: none; margin: 0 auto; border: 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); color: inherit; background: var(--page); overflow-y: auto; overscroll-behavior: contain }
+dialog h2 { overflow-wrap: anywhere; outline: 0 }
+#guide-video { position: relative; aspect-ratio: 16 / 9; margin: 16px -16px; background: #000 }
+#guide-video iframe, #guide-video button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0 }
+#guide-video button { background: #1c1c1e; color: #fff; font-weight: 500 }
+#guide-video button::before { content: '▶\FE0E'; display: grid; place-content: center; box-sizing: border-box; width: 64px; height: 64px; margin: 0 auto 8px; padding-left: 4px; border-radius: 50%; background: var(--fill); font-size: 26px }
+#guide-steps { padding-left: 24px }
+#guide-steps li { display: list-item; border: 0; padding: 4px 0 4px 4px }
+#guide-steps li::marker { color: var(--quiet) }
+.link { display: flex; align-items: center; min-height: 44px; color: var(--blue); text-decoration: none }
+.look { background: none; padding: 0; text-align: left }
+
 /* Routine editor */
 .cancel { justify-self: start; background: none; color: var(--blue); padding-left: 0 }
 #save-edit { grid-column: 3; justify-self: end; background: none; color: var(--blue); font-weight: 600; padding-right: 0 }
 #edit-name { width: 100%; font-weight: 600 }
 .item { border-bottom: 1px solid var(--line); padding: 12px 0 }
-.item b { flex: 1; font-weight: 500 }
 .targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px }
 .targets label { font-size: 13px; color: var(--quiet) }
 .targets input { display: block; width: 100%; font-size: 17px; color: var(--ink) }
@@ -98,6 +110,7 @@ button:disabled { opacity: .4 }
 .ticked .tick::before { background: var(--check); color: #fff }
 .plates svg { display: block; width: 100% }
 .plates text { font-size: 12px; font-weight: 600; text-anchor: middle }
+#lookup { background: none; border: 1px solid var(--line) }
 #browse, #edit-browse { background: var(--fill); color: #fff; text-align: center; text-align-last: center; font-weight: 500 }
 #browse option, #browse optgroup, #edit-browse option, #edit-browse optgroup { color: var(--ink) }
 #pick { margin: 8px 0 24px }
@@ -160,6 +173,8 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
   <header><div><h1>Workout</h1></div></header>
   <h2>Quick Start</h2>
   <button id="empty" class="outline" type="button">Start Empty Workout</button>
+  <h2>Exercises</h2>
+  <select id="lookup" aria-label="Look up an exercise"></select>
   <h2>Routines</h2>
   <button id="new-routine" class="outline" type="button">New Routine</button>
   <div id="routines"></div>
@@ -240,6 +255,22 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 <input id="file" type="file" accept=".json,application/json" hidden>
 </main>
 <datalist id="names"></datalist>
+<dialog id="guide" aria-labelledby="guide-name">
+  <header><div><button id="guide-close" class="cancel" type="button">Close</button><h1>Exercise</h1></div></header>
+  <h2 id="guide-name" tabindex="-1" autofocus></h2>
+  <div id="guide-body">
+    <div id="guide-video"></div>
+    <a id="guide-link" class="link" target="_blank" rel="noopener">Open in YouTube</a>
+    <h2>Muscles</h2>
+    <p id="guide-main"></p>
+    <p id="guide-helpers" class="quiet"></p>
+    <h2>How to Do It</h2>
+    <ol id="guide-steps"></ol>
+    <p id="guide-watch"></p>
+  </div>
+  <p id="guide-none" class="quiet">You added this exercise yourself, so it has no guide.</p>
+  <button id="guide-progress" class="wide" type="button">Show My Progress</button>
+</dialog>
 <div id="rest-bar" hidden>
   <button id="less" type="button" aria-label="15 seconds less rest">−15</button>
   <div id="timer" role="timer"></div>
@@ -253,7 +284,8 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=10'
+import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=11'
+import { guide } from './guides.js?v=11'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -347,7 +379,7 @@ function renderFeed() {
       make('span', { className: 'quiet', textContent: new Date(done[0].at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
       make('h2', { textContent: trained(done) }),
       make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(counted.length)]])),
-      ...names.map(n => make('div', { className: 'row' }, icon(), `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`)))
+      ...names.map(n => make('div', { className: 'row' }, icon(), make('button', { type: 'button', className: 'look', textContent: `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`, onclick: () => openGuide(n) }))))
   }))
   if (!days.length) $('feed').append(make('p', { className: 'quiet', textContent: 'Your workouts will show up here.' }),
     make('button', { className: 'primary', type: 'button', textContent: 'Start a Workout', onclick: () => showTab('log') }))
@@ -389,7 +421,7 @@ function renderEditor() {
     const field = (key, label, max, required) => make('label', {}, label, make('input', { type: 'number', inputMode: 'numeric', min: 1, max, step: 1, required,
       value: item[key] ?? '', ariaLabel: `${item.exercise} ${label.toLowerCase()}`, onfocus: e => e.target.select(), oninput: e => { item[key] = e.target.value === '' ? undefined : e.target.valueAsNumber } }))
     return make('div', { className: 'item' },
-      make('div', { className: 'row' }, icon(), make('b', { textContent: item.exercise }), ...menu(`Edit ${item.exercise}`, [
+      make('div', { className: 'row' }, icon(), make('button', { type: 'button', className: 'name', textContent: item.exercise, ariaLabel: `${item.exercise}, how to do it`, onclick: () => openGuide(item.exercise) }), ...menu(`Edit ${item.exercise}`, [
         ...(i > 0 ? [['Move up', move(i, -1)]] : []),
         ...(i < items.length - 1 ? [['Move down', move(i, 1)]] : []),
         ['Remove exercise', () => { items.splice(i, 1); renderEditor() }]])),
@@ -434,6 +466,7 @@ function renderPickers() {
   const groups = Object.entries(exercises(load()))
   $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
   for (const id of ['browse', 'edit-browse']) options($(id), '+ Add Exercise', groups)
+  options($('lookup'), 'Look up an exercise', groups)
 }
 function renderTotals() {
   const done = ticked()
@@ -441,6 +474,40 @@ function renderTotals() {
   $('volume').textContent = kg(done)
   $('set-count').textContent = working(done).length
 }
+
+// A video only loads once it is tapped, so nothing is sent to YouTube before that.
+function openGuide(name) {
+  const g = guide(name)
+  $('guide-name').textContent = name
+  $('guide-body').hidden = !g
+  $('guide-none').hidden = !!g
+  if (g) {
+    $('guide-video').replaceChildren(make('button', { type: 'button', textContent: 'Play Video', onclick: () => {
+      if (!navigator.onLine) { $('guide-video').firstChild.textContent = 'Videos need internet. Tap to try again.'; return }
+      $('guide-video').replaceChildren(make('iframe', { title: `How to do ${name}`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true,
+        referrerPolicy: 'strict-origin-when-cross-origin', // YouTube refuses to play without a referrer
+        src: `https://www.youtube-nocookie.com/embed/${g.video}?autoplay=1&playsinline=1&rel=0` }))
+    } }))
+    $('guide-link').href = `https://www.youtube.com/watch?v=${g.video}`
+    $('guide-main').textContent = `Mainly: ${g.main}`
+    $('guide-helpers').textContent = g.helpers ? `Also: ${g.helpers}` : ''
+    $('guide-steps').replaceChildren(...g.steps.slice(0, -1).map(s => make('li', { textContent: s })))
+    $('guide-watch').replaceChildren(make('b', { textContent: 'Watch out: ' }), g.steps.at(-1))
+  }
+  $('guide-progress').hidden = !working(load()).some(s => s.exercise === name)
+  $('guide-progress').onclick = () => {
+    charted = name
+    renderProgress()
+    $('guide').close()
+    showTab('profile')
+    $('exercises-heading').scrollIntoView({ block: 'center' })
+  }
+  $('guide').showModal()
+  $('guide').scrollTop = 0
+}
+$('guide-close').onclick = () => $('guide').close()
+$('guide').onclose = () => $('guide-video').replaceChildren() // stops the video
+$('lookup').onchange = () => { openGuide($('lookup').value); $('lookup').value = '' }
 
 // Rest time is remembered for each exercise, in seconds; 0 is off.
 const restTimes = [0, 60, 90, 120, 180, 300]
@@ -541,7 +608,7 @@ function exerciseCard(e, index, last) {
   draw()
   return make('section', { className: 'exercise' },
     make('div', { className: 'row' }, icon(),
-      make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, show progress`, onclick: () => { charted = e.exercise; renderProgress(); showTab('profile') } }),
+      make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, how to do it`, onclick: () => openGuide(e.exercise) }),
       ...options),
     note,
     ...(e.low ? [make('p', { textContent: `Aim for ${e.low === e.high ? e.low : `${e.low}–${e.high}`} reps` })] : []),
