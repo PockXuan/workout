@@ -10,8 +10,8 @@
 <title>Workout</title>
 <style>
 :root { color-scheme: light dark; --page: #fff; --soft: #f2f2f3; --ink: #111; --quiet: #6e6e73; --line: #e4e4e6; --blue: #1673d1; --fill: #1673d1;
-  --green: #d8f9c0; --check: #3d9a1f; --red: #d02c2c; --steel: #8e8e93; --nav: calc(56px + env(safe-area-inset-bottom)); --top: env(safe-area-inset-top) }
-@media (prefers-color-scheme: dark) { :root { --page: #000; --soft: #1c1c1e; --ink: #fff; --quiet: #98989f; --line: #2c2c2e; --blue: #4aa3ff; --green: #1c3a12; --check: #3d9a1f; --red: #ff6961 } }
+  --green: #d8f9c0; --check: #3d9a1f; --red: #d02c2c; --warm: #a85b00; --steel: #8e8e93; --nav: calc(56px + env(safe-area-inset-bottom)); --top: env(safe-area-inset-top) }
+@media (prefers-color-scheme: dark) { :root { --page: #000; --soft: #1c1c1e; --ink: #fff; --quiet: #98989f; --line: #2c2c2e; --blue: #4aa3ff; --green: #1c3a12; --check: #3d9a1f; --red: #ff6961; --warm: #ffb340 } }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body { font: 17px/1.35 -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--page); max-width: 30rem; margin: auto; padding: 0 16px calc(24px + var(--nav)) }
@@ -42,7 +42,14 @@ button:disabled { opacity: .4 }
 .menu option { color: var(--ink) }
 .dots { flex: none; width: 44px; margin-left: -52px; text-align: center; color: var(--blue); font-weight: 700; font-size: 20px }
 
+/* Sets per muscle */
+#muscles { display: grid; grid-template-columns: auto 1fr 2ch; gap: 10px 12px; align-items: center; margin: 12px 0 }
+#muscles dt { grid-column: 1 }
+#muscles dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums }
+#muscles i { height: 12px; border-radius: 0 4px 4px 0; background: var(--blue) }
+
 /* Home: past workouts */
+#remind { border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px 16px; margin-bottom: 16px }
 .post { border-bottom: 8px solid var(--soft); margin: 0 -16px 16px; padding: 0 16px 16px }
 .post h2 { margin: 2px 0 4px }
 .post .row { margin-top: 10px; gap: 12px }
@@ -78,6 +85,13 @@ button:disabled { opacity: .4 }
 .entry input { width: 100%; padding: 0; font-weight: 600; background: none; appearance: textfield; -moz-appearance: textfield }
 .entry input::-webkit-inner-spin-button { display: none; -webkit-appearance: none }
 .previous { background: none; padding: 0; color: var(--quiet); font-size: 15px; text-align: left }
+.kind { width: 48px; margin-left: -16px; padding: 0 0 0 16px; background: none; font-weight: 700 }
+.warm .kind { color: var(--warm) }
+.tip { color: var(--quiet) }
+.note { display: grid; margin: 4px 0 }
+.note > textarea, .note::after { grid-area: 1 / 1; font: inherit; padding: 10px 0; min-height: 44px; overflow-wrap: anywhere; white-space: pre-wrap }
+.note > textarea { width: 100%; border: 0; border-radius: 0; resize: none; overflow: hidden; color: inherit; background: none }
+.note::after { content: attr(data-value) ' '; visibility: hidden }
 .tick { padding: 0; background: none }
 .tick::before { content: '✓'; display: grid; place-content: center; width: 30px; height: 28px; margin: auto; border-radius: 7px; background: var(--line); color: var(--quiet); font-weight: 700 }
 .ticked .tick::before { background: var(--check); color: #fff }
@@ -103,7 +117,7 @@ li { display: grid; gap: 8px; border-bottom: 1px solid var(--line); padding: 12p
 
 #month { flex: 1; margin: 0 }
 .step { width: 44px; padding: 0; background: none; color: var(--blue); font-size: 26px }
-#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; margin: 12px 0 }
+#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; margin: 12px -10px }
 #calendar button { width: 44px; padding: 0; background: none; border-radius: 50%; font-variant-numeric: tabular-nums }
 #calendar .done { background: var(--fill); color: #fff; font-weight: 600 }
 #calendar [aria-pressed=true] { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--ink) }
@@ -134,6 +148,10 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 <p id="status" class="unseen" role="status"></p>
 <main id="home">
   <header><div><h1>Home</h1></div></header>
+  <div id="remind" hidden>
+    <p id="remind-text"></p>
+    <button id="remind-export" class="primary" type="button">Export Backup</button>
+  </div>
   <div id="feed"></div>
 </main>
 <main id="log" hidden>
@@ -190,6 +208,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 <p id="no-progress" class="quiet">Log a set to see your progress.</p>
 <div id="progress">
   <figure><figcaption>Days trained per week</figcaption><svg id="weeks" viewBox="0 0 340 120" role="img"></svg></figure>
+  <h2>Sets per Muscle, Last 7 Days</h2>
+  <dl id="muscles"></dl>
+  <p class="quiet">Each exercise counts for its main muscle only. Warm-ups don't count.</p>
   <h2 id="exercises-heading">Exercises</h2>
   <select id="chart-exercise" aria-label="Exercise"></select>
   <p id="gain"></p>
@@ -231,14 +252,14 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readBackup, merge } from './log.js?v=8'
+import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readBackup, merge } from './log.js?v=9'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
 const loadRoutines = () => JSON.parse(localStorage.getItem('routines') ?? '[]')
-const text = s => s.weight ? `${s.weight} kg × ${s.reps}` : `${s.reps} reps`
+const text = s => (s.warmup ? 'Warm-up ' : '') + (s.weight ? `${s.weight} kg × ${s.reps}` : `${s.reps} reps`)
 const amount = (n, noun) => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
-const totals = sets => [amount(sets.length, 'set'), ...(volume(sets) ? [`${volume(sets).toLocaleString()} kg lifted`] : [])].join(', ')
+const totals = sets => [amount(working(sets).length, 'set'), ...(volume(sets) ? [`${volume(sets).toLocaleString()} kg lifted`] : [])].join(', ')
 function make(tag, props, ...children) {
   const el = Object.assign(document.createElement(tag), props)
   el.append(...children)
@@ -265,7 +286,7 @@ const showTab = view => {
 }
 for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => showTab(tab.dataset.view)
 
-// The open workout: { name, started, exercises: [{ exercise, low, high, plates, rows: [{ weight, reps, at }] }] }.
+// The open workout: { name, started, exercises: [{ exercise, low, high, tip, plates, rows: [{ weight, reps, warmup, at }] }] }.
 // It is stored on every change because iOS often closes web apps in the background.
 // A row has `at` once ticked, which is also when its set enters the log.
 let draft = JSON.parse(localStorage.getItem('draft') ?? 'null')
@@ -313,15 +334,19 @@ const kg = sets => `${volume(sets).toLocaleString()} kg`
 // shortcut: shows the 30 latest days; older ones are in the Profile calendar.
 function renderFeed() {
   const sets = load().sort((a, b) => b.at - a.at)
+  const last = Number(localStorage.getItem('backedUp') ?? 0)
+  $('remind').hidden = !backupDue(sets, last, Date.now())
+  $('remind-text').textContent = `${last ? `Your last backup was ${amount(Math.floor((Date.now() - last) / 86400000), 'day')} ago.` : 'You have no backup yet.'} Your log is stored only on this phone.`
   const days = [...new Set(sets.map(s => new Date(s.at).toDateString()))].slice(0, 30)
   $('feed').replaceChildren(...days.map(d => {
     const done = onDay(sets, d).reverse()
-    const names = [...new Set(done.map(s => s.exercise))]
+    const counted = working(done)
+    const names = [...new Set(counted.map(s => s.exercise))]
     return make('article', { className: 'post' },
       make('span', { className: 'quiet', textContent: new Date(done[0].at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
       make('h2', { textContent: trained(done) }),
-      make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(done.length)]])),
-      ...names.map(n => make('div', { className: 'row' }, icon(), `${amount(done.filter(s => s.exercise === n).length, 'set')} ${n}`)))
+      make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(counted.length)]])),
+      ...names.map(n => make('div', { className: 'row' }, icon(), `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`)))
   }))
   if (!days.length) $('feed').append(make('p', { className: 'quiet', textContent: 'Your workouts will show up here.' }),
     make('button', { className: 'primary', type: 'button', textContent: 'Start a Workout', onclick: () => showTab('log') }))
@@ -412,12 +437,13 @@ function renderTotals() {
   const done = ticked()
   $('duration').textContent = minutes(Date.now() - draft.started)
   $('volume').textContent = kg(done)
-  $('set-count').textContent = done.length
+  $('set-count').textContent = working(done).length
 }
 
 // Rest time is remembered for each exercise, in seconds; 0 is off.
 const restTimes = [0, 60, 90, 120, 180, 300]
 const loadRests = () => JSON.parse(localStorage.getItem('rests') ?? '{}')
+const loadNotes = () => JSON.parse(localStorage.getItem('notes') ?? '{}')
 const restFor = exercise => loadRests()[exercise] ?? 120
 
 function exerciseCard(e, index, last) {
@@ -428,8 +454,11 @@ function exerciseCard(e, index, last) {
   const change = action => () => { action(); saveDraft(); renderWorkout() }
 
   e.rows.forEach((row, i) => {
+    const alike = r => !r.warmup === !row.warmup
+    const nth = e.rows.slice(0, i + 1).filter(alike).length
+    const title = `${e.exercise} ${row.warmup ? 'warm-up' : 'set'} ${nth}`
     const field = (key, label, min) => make('input', { type: 'number', inputMode: key === 'weight' ? 'decimal' : 'numeric', min, step: key === 'weight' ? 'any' : '1', required: true,
-      value: row[key] ?? '', ariaLabel: `${e.exercise} set ${i + 1} ${label}`, onfocus: event => event.target.select(), oninput: event => {
+      value: row[key] ?? '', ariaLabel: `${title} ${label}`, onfocus: event => event.target.select(), oninput: event => {
         const input = event.target
         if (row.at && !input.checkValidity()) return
         const before = row[key]
@@ -437,7 +466,7 @@ function exerciseCard(e, index, last) {
         if (row.at) save(load().map(s => s.at === row.at ? { ...s, [key]: row[key] } : s))
         // A new weight carries on to the sets after it that had the same one.
         else if (key === 'weight') e.rows.slice(i + 1).forEach((r, n) => {
-          if (r.at || r.weight !== before) return
+          if (r.at || !alike(r) || r.weight !== before) return
           r.weight = row.weight
           table.children[i + 2 + n].querySelector('input').value = row.weight ?? ''
         })
@@ -446,15 +475,15 @@ function exerciseCard(e, index, last) {
         draw()
       } })
     const [weight, reps] = [field('weight', 'weight in kg', 0), field('reps', 'reps', 1)]
-    const before = last[i]
-    const tick = make('button', { type: 'button', className: 'tick', ariaLabel: `${e.exercise} set ${i + 1} done`, ariaPressed: String(!!row.at), onclick: () => {
+    const before = last.filter(alike)[nth - 1]
+    const tick = make('button', { type: 'button', className: 'tick', ariaLabel: `${title} done`, ariaPressed: String(!!row.at), onclick: () => {
       if (row.at) {
         if (!save(load().filter(s => s.at !== row.at))) return
         delete row.at
       } else {
         if (!weight.reportValidity() || !reps.reportValidity()) return
         const at = Date.now()
-        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at }])) return
+        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at, ...(row.warmup && { warmup: true }) }])) return
         row.at = at
         charted = e.exercise
         startRest(restFor(e.exercise))
@@ -465,15 +494,27 @@ function exerciseCard(e, index, last) {
       const next = $('cards').children[index + 1]
       if (row.at && !open().length && next) next.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     } })
-    table.append(make('div', { className: `entry${row.at ? ' ticked' : ''}` },
-      make('b', { textContent: i + 1 }),
-      before ? make('button', { type: 'button', className: 'previous', textContent: before.weight ? `${before.weight}kg × ${before.reps}` : text(before), ariaLabel: `Use previous: ${text(before)}`,
+    table.append(make('div', { className: `entry${row.at ? ' ticked' : ''}${row.warmup ? ' warm' : ''}` },
+      make('button', { type: 'button', className: 'kind', textContent: row.warmup ? 'W' : nth, ariaLabel: `${title}, change to ${row.warmup ? 'working set' : 'warm-up'}`, onclick: () => {
+        const warmup = row.warmup ? undefined : true
+        if (row.at && !save(load().map(s => s.at === row.at ? { ...s, warmup } : s))) return
+        row.warmup = warmup
+        saveDraft()
+        render()
+        $('cards').children[index].querySelectorAll('.kind')[i].focus({ preventScroll: true })
+      } }),
+      before ? make('button', { type: 'button', className: 'previous', textContent: before.weight ? `${before.weight}kg × ${before.reps}` : `${before.reps} reps`, ariaLabel: `Use previous: ${text(before)}`,
         onclick: change(() => { if (!row.at) Object.assign(row, { weight: before.weight, reps: before.reps }) }) }) : make('span', { className: 'quiet', textContent: '–' }),
       weight, reps, tick))
   })
 
-  const shift = by => change(() => { for (const r of open()) r.weight = Math.max(0, (r.weight ?? 0) + by) })
+  const shift = by => change(() => { for (const r of working(open())) r.weight = Math.max(0, (r.weight ?? 0) + by) })
   const options = menu(`Options for ${e.exercise}`, [
+    ['Add warm-up set', change(() => {
+      const from = working(e.rows)[0]?.weight ?? null
+      const half = from && Math.round(from / 5) * 2.5
+      e.rows.splice(e.rows.filter(r => r.warmup).length, 0, { weight: from && isBarbell(e.exercise) ? Math.max(20, half) : half, reps: 8, warmup: true })
+    })],
     ['Add 2.5 kg to open sets', shift(2.5)],
     ['Take 2.5 kg off open sets', shift(-2.5)],
     ...(isBarbell(e.exercise) ? [[e.plates ? 'Hide plates' : 'Show plates to load', change(() => { e.plates = !e.plates })]] : []),
@@ -489,12 +530,20 @@ function exerciseCard(e, index, last) {
   const rest = make('select', { className: 'rest', ariaLabel: `Rest timer for ${e.exercise}`, onchange: event => save({ ...loadRests(), [e.exercise]: Number(event.target.value) }, 'rests') && renderWorkout() },
     ...restTimes.map(t => new Option(`Rest Timer: ${t ? `${Math.floor(t / 60)}min ${t % 60}s` : 'Off'}`, t)))
   rest.value = restFor(e.exercise)
+  const note = make('div', { className: 'note' })
+  note.dataset.value = loadNotes()[e.exercise] ?? ''
+  note.append(make('textarea', { rows: 1, value: note.dataset.value, placeholder: 'Add notes here…', ariaLabel: `Notes for ${e.exercise}`, oninput: event => {
+    note.dataset.value = event.target.value
+    save({ ...loadNotes(), [e.exercise]: event.target.value }, 'notes')
+  } }))
   draw()
   return make('section', { className: 'exercise' },
     make('div', { className: 'row' }, icon(),
       make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, show progress`, onclick: () => { charted = e.exercise; renderProgress(); showTab('profile') } }),
       ...options),
+    note,
     ...(e.low ? [make('p', { textContent: `Aim for ${e.low === e.high ? e.low : `${e.low}–${e.high}`} reps` })] : []),
+    ...(e.tip ? [make('p', { className: 'tip', textContent: e.tip })] : []),
     rest, table, box,
     make('button', { type: 'button', className: 'wide', textContent: '+ Add Set', ariaLabel: `Add a set of ${e.exercise}`, onclick: change(() => {
       const { weight = null, reps = null } = e.rows.at(-1) ?? {}
@@ -537,7 +586,7 @@ $('finish').onclick = () => {
   finishing = true
   endRest()
   $('finished-name').textContent = draft.name
-  $('finished-stats').replaceChildren(...stats([['Duration', minutes(Date.now() - draft.started)], ['Volume', kg(done)], ['Sets', String(done.length)]]))
+  $('finished-stats').replaceChildren(...stats([['Duration', minutes(Date.now() - draft.started)], ['Volume', kg(done)], ['Sets', String(working(done).length)]]))
   const names = done.map(s => s.exercise)
   $('records').replaceChildren(...records(load(), draft.started).filter(r => names.includes(r.exercise))
     .map(r => make('li', {}, `New best: ${r.exercise}`, make('b', { textContent: `${r.best} ${r.unit}` }))))
@@ -552,7 +601,7 @@ $('save-routine').onsubmit = e => {
   e.preventDefault()
   document.activeElement.blur()
   const name = $('routine-name').value.trim()
-  const routine = { name, exercises: draft.exercises.map(x => [x.exercise, x.rows.length, ...(x.low ? [x.low, x.high] : [])]) }
+  const routine = { name, exercises: draft.exercises.map(x => [x.exercise, Math.max(1, working(x.rows).length), ...(x.low ? [x.low, x.high] : [])]) }
   if (save([...loadRoutines().filter(r => r.name !== name), routine], 'routines')) close()
 }
 
@@ -675,10 +724,11 @@ function renderCalendar() {
   const trained = dates.filter(d => onDay(sets, d).length)
   const shown = picked ?? trained.at(-1)
   const days = dates.map(date => {
-    const count = onDay(sets, date).length
+    const any = onDay(sets, date)
+    const count = working(any).length
     const button = document.createElement('button')
     button.textContent = date.getDate()
-    button.className = count ? 'done' : ''
+    button.className = any.length ? 'done' : ''
     button.setAttribute('aria-label', `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${amount(count, 'set')}`)
     button.setAttribute('aria-pressed', date.getTime() === shown?.getTime())
     if (date.toDateString() === new Date().toDateString()) button.setAttribute('aria-current', 'date')
@@ -716,12 +766,20 @@ $('next').onclick = () => moveMonth(1)
 let charted, metric = 'best'
 $('chart-exercise').onchange = () => { charted = $('chart-exercise').value; renderProgress() }
 function renderProgress() {
-  const sets = load()
+  const all = load()
+  const sets = working(all)
   const names = [...new Set(sets.map(s => s.exercise))].sort()
   $('progress').hidden = !names.length
   $('no-progress').hidden = names.length > 0
   if (!names.length) return
-  drawWeeks(weeks(sets, Date.now()))
+  drawWeeks(weeks(all, Date.now()))
+  const counts = muscles(sets, Date.now())
+  const most = Math.max(1, ...counts.map(([, n]) => n))
+  $('muscles').replaceChildren(...counts.flatMap(([type, n]) => {
+    const bar = make('i', { ariaHidden: 'true' })
+    bar.style.width = `${n / most * 100}%`
+    return [make('dt', { textContent: type }), bar, make('dd', { textContent: n })]
+  }))
   if (!names.includes(charted)) charted = sets.at(-1).exercise
   $('chart-exercise').replaceChildren(...names.map(e => new Option(e, e, false, e === charted)))
   const { weighted, points } = progress(sets, charted)
@@ -781,23 +839,26 @@ function drawChart([key, name, unit], points) {
   }
 }
 
-$('export').onclick = async () => {
-  const file = new File([JSON.stringify({ sets: load(), routines: loadRoutines() })], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
+$('export').onclick = $('remind-export').onclick = async () => {
+  const exported = () => { localStorage.setItem('backedUp', Date.now()); renderFeed() }
+  const file = new File([JSON.stringify({ sets: load(), routines: loadRoutines(), notes: loadNotes() })], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }) } catch (e) { if (e.name !== 'AbortError') alert(`Export failed: ${e.message}`) }
+    try { await navigator.share({ files: [file] }); exported() } catch (e) { if (e.name !== 'AbortError') alert(`Export failed: ${e.message}`) }
     return
   }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(file)
   a.download = file.name
   a.click()
+  exported()
 }
 $('import').onclick = () => $('file').click()
 $('file').onchange = async () => {
   try {
-    const { sets, routines } = readBackup(JSON.parse(await $('file').files[0].text()))
+    const { sets, routines, notes } = readBackup(JSON.parse(await $('file').files[0].text()))
     const own = loadRoutines()
-    if (save(merge(load(), sets)) && save([...own, ...routines.filter(r => !own.some(o => o.name === r.name))], 'routines')) render()
+    if (save(merge(load(), sets)) && save([...own, ...routines.filter(r => !own.some(o => o.name === r.name))], 'routines') &&
+      save({ ...notes, ...Object.fromEntries(Object.entries(loadNotes()).filter(([, n]) => n)) }, 'notes')) render()
   } catch (e) { alert(`Restore failed: ${e.message}`) }
   $('file').value = ''
 }

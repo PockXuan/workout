@@ -1,10 +1,13 @@
-import { barbell, bodyweight, library, splits } from './exercises.js?v=8'
+import { barbell, bodyweight, library, splits } from './exercises.js?v=9'
 export { splits }
 
-// A set is { exercise, weight, reps, at }, where `at` (ms timestamp) also identifies it.
+// A set is { exercise, weight, reps, at, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
 // shortcut: a session is a calendar day, so training past midnight splits in two; group by time gap if that matters.
 const day = at => new Date(at).toDateString()
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+// Warm-ups are kept in the log but never count towards totals, records or progress.
+export const working = sets => sets.filter(s => !s.warmup)
 
 export const onDay = (sets, at) => sets.filter(s => day(s.at) === day(at))
 
@@ -20,13 +23,13 @@ export const canonicalName = (sets, name) =>
 
 export function lastSession(sets, name, now) {
   const earlier = sets.filter(s => same(s.exercise, name) && s.at < now && day(s.at) !== day(now))
-  const latest = Math.max(...earlier.map(s => s.at))
+  const latest = Math.max(...working(earlier).map(s => s.at))
   return earlier.filter(s => day(s.at) === day(latest))
 }
 
 // One point per session. Exercises only ever done without weight are measured in reps instead of kg.
 export function progress(sets, name) {
-  const mine = sets.filter(s => same(s.exercise, name)).sort((a, b) => a.at - b.at)
+  const mine = working(sets).filter(s => same(s.exercise, name)).sort((a, b) => a.at - b.at)
   const weighted = mine.some(s => s.weight > 0)
   const sessions = [...new Map(mine.map(s => [day(s.at), s.at])).values()].map(at => onDay(mine, at))
   return {
@@ -42,24 +45,58 @@ export function progress(sets, name) {
   }
 }
 
-// An exercise for the open workout, filled in from the last session. `item` is [exercise, sets, fewest reps, most reps].
+// What to try next: more reps until every planned set reaches the top of the range, then more weight.
+// shortcut: steps are 2.5 kg, or 1 kg below 20 kg; make them a setting if your gym's weights differ.
+function next(name, last, count, low, high) {
+  const top = Math.max(...last.map(s => s.weight))
+  if (top > 0 && last.length >= count && last.every(s => s.reps >= high)) {
+    const step = top < 20 ? 1 : 2.5
+    const assisted = same(name, 'Assisted Pull-Up') // its weight is help, so less is harder
+    return { tip: `You reached ${high} reps on every set. Try ${step} kg ${assisted ? 'less help' : 'more'}.`,
+      rows: last.map(s => ({ weight: Math.max(0, s.weight + (assisted ? -step : step)), reps: low })) }
+  }
+  if (top > 0 && last.every(s => s.reps >= high)) return { tip: `Reach ${high} reps on all ${count} sets, then add weight.`, rows: last }
+  return { tip: 'Try one more rep than last time.', rows: last.map(s => ({ ...s, reps: top > 0 && s.reps >= high ? s.reps : s.reps + 1 })) }
+}
+
+// An exercise for the open workout, filled in from the last session, with a step up if it has a rep range. `item` is [exercise, sets, fewest reps, most reps].
 export function newExercise(sets, [exercise, count, low, high], now) {
   const name = canonicalName(sets, exercise)
-  const last = lastSession(sets, name, now)
+  const session = lastSession(sets, name, now)
+  const last = working(session)
+  const { tip, rows } = low && last.length ? next(name, last, count, low, high) : { rows: last }
   const blank = { weight: isBarbell(name) ? 20 : bodyweight.some(b => same(b, name)) ? 0 : null, reps: low ?? null }
-  return { exercise: name, low, high, rows: Array.from({ length: count }, (_, i) => {
-    const { weight, reps } = last[i] ?? last.at(-1) ?? blank
-    return { weight, reps }
-  }) }
+  return { exercise: name, low, high, ...(tip && { tip }), rows: [
+    ...session.filter(s => s.warmup).map(({ weight, reps }) => ({ weight, reps, warmup: true })),
+    ...Array.from({ length: count }, (_, i) => {
+      const { weight, reps } = rows[i] ?? rows.at(-1) ?? blank
+      return { weight, reps }
+    })] }
 }
+
+// Working sets of each type. An exercise counts only for the type it is listed under.
+function byType(sets) {
+  const types = working(sets).map(s => Object.keys(library).find(t => library[t].some(n => same(n, s.exercise))) ?? 'Other')
+  return [...Object.keys(library), 'Other'].map(type => [type, types.filter(t => t === type).length])
+}
+
+// Sets for each muscle over the last seven days, today included. Muscles at zero stay, to show what was missed.
+export function muscles(sets, now) {
+  const d = new Date(now)
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6).getTime()
+  return byType(sets.filter(s => s.at >= start && s.at <= now)).filter(([type, n]) => n || !['Full body', 'Other'].includes(type))
+}
+
+// Whether to ask for a backup: something is unsaved and it has been over a week. `last` is 0 if there never was one.
+export const backupDue = (sets, last, now) =>
+  sets.some(s => s.at > last) && now - (last || Math.min(...sets.map(s => s.at))) > 7 * 86400000
 
 // A title for a day's sets: the types trained most, such as "Chest, Triceps".
 export function trained(sets) {
-  const counts = Object.entries(library).map(([type, names]) => [type, sets.filter(s => names.some(n => same(n, s.exercise))).length])
-  return counts.filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([type]) => type).join(', ') || 'Workout'
+  return byType(sets).filter(([type, n]) => n && type !== 'Other').sort((a, b) => b[1] - a[1]).slice(0, 3).map(([type]) => type).join(', ') || 'Workout'
 }
 
-export const volume = sets => sets.reduce((sum, s) => sum + s.weight * s.reps, 0)
+export const volume = sets => working(sets).reduce((sum, s) => sum + s.weight * s.reps, 0)
 
 // Days trained in each of the last eight weeks, oldest first. Weeks start on Monday.
 export function weeks(sets, now) {
@@ -73,7 +110,7 @@ export function weeks(sets, now) {
 
 // Exercises whose best on the day of `now` beats every earlier session.
 export function records(sets, now) {
-  return [...new Set(onDay(sets, now).map(s => s.exercise))].flatMap(exercise => {
+  return [...new Set(working(onDay(sets, now)).map(s => s.exercise))].flatMap(exercise => {
     const { weighted, points } = progress(sets, exercise)
     const best = points.at(-1).best
     return points.length > 1 && points.slice(0, -1).every(p => p.best < best) ? [{ exercise, best, unit: weighted ? 'kg' : 'reps' }] : []
@@ -93,7 +130,8 @@ export function plates(weight) {
 
 const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== '' &&
   Number.isFinite(s.weight) && s.weight >= 0 && Number.isInteger(s.reps) && s.reps > 0 &&
-  Number.isFinite(new Date(s.at).getTime()) && typeof s.at === 'number'
+  Number.isFinite(new Date(s.at).getTime()) && typeof s.at === 'number' &&
+  (s.warmup === undefined || typeof s.warmup === 'boolean')
 
 // Rep targets may be left blank, given as one number, or typed in either order.
 export function routineItem(exercise, sets, from, to) {
@@ -104,11 +142,12 @@ export function routineItem(exercise, sets, from, to) {
 const validRoutine = r => r && typeof r.name === 'string' && r.name.trim() !== '' && Array.isArray(r.exercises) &&
   r.exercises.every(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].trim() !== '' && e.slice(1).every(n => Number.isInteger(n) && n > 0 && n < 1000) && e.length > 1)
 
-// Backups made before routines existed are a plain list of sets.
+// Backups made before routines existed are a plain list of sets, and later ones may lack notes.
 export function readBackup(data) {
-  const { sets, routines } = Array.isArray(data) ? { sets: data, routines: [] } : data ?? {}
+  const { sets, routines, notes = {} } = Array.isArray(data) ? { sets: data, routines: [] } : data ?? {}
   if (!Array.isArray(routines) || !routines.every(validRoutine)) throw new Error('This file is not a workout backup.')
-  return { sets: merge([], sets), routines }
+  if (!notes || typeof notes !== 'object' || !Object.values(notes).every(n => typeof n === 'string')) throw new Error('This file is not a workout backup.')
+  return { sets: merge([], sets), routines, notes }
 }
 
 // Restoring a backup adds what is missing and never removes a logged set.

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
+import { muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -49,10 +49,42 @@ test('records need an earlier session to beat', () => {
   assert.equal(volume(sets.slice(0, 2)), 850)
 })
 test('a new exercise copies the last session, then falls back to sensible defaults', () => {
-  assert.deepEqual(newExercise(sets, ['squat', 3, 6, 10], at(5, 8)).rows, [{ weight: 90, reps: 5 }, { weight: 95, reps: 5 }, { weight: 95, reps: 5 }])
+  assert.deepEqual(newExercise(sets, ['squat', 3], at(5, 8)).rows, [{ weight: 90, reps: 5 }, { weight: 95, reps: 5 }, { weight: 95, reps: 5 }])
   assert.deepEqual(newExercise([], ['Deadlift', 1, 4, 6], 0), { exercise: 'Deadlift', low: 4, high: 6, rows: [{ weight: 20, reps: 4 }] })
   assert.deepEqual(newExercise([], ['Push-Up', 1], 0).rows, [{ weight: 0, reps: null }])
   assert.deepEqual(newExercise([], ['Leg Press', 1], 0).rows, [{ weight: null, reps: null }])
+})
+test('suggestions add reps first, then weight', () => {
+  const next = (name, done, count = done.length) => {
+    const { tip, rows } = newExercise(done.map(([weight, reps], i) => ({ exercise: name, weight, reps, at: at(1, 9) + i })), [name, count, 6, 10], at(3, 9))
+    return [rows.map(r => [r.weight, r.reps]), tip]
+  }
+  assert.deepEqual(next('Squat', [[80, 10], [80, 8]])[0], [[80, 10], [80, 9]])
+  assert.deepEqual(next('Squat', [[80, 10], [80, 11]]), [[[82.5, 6], [82.5, 6]], 'You reached 10 reps on every set. Try 2.5 kg more.'])
+  assert.deepEqual(next('Squat', [[80, 10]], 2), [[[80, 10], [80, 10]], 'Reach 10 reps on all 2 sets, then add weight.'])
+  assert.deepEqual(next('Lateral Raise', [[8, 10]])[0], [[9, 6]])
+  assert.deepEqual(next('Push-Up', [[0, 20]])[0], [[0, 21]])
+  assert.deepEqual(next('Assisted Pull-Up', [[30, 10]])[0], [[27.5, 6]])
+})
+test('warm-ups come back next time but never count', () => {
+  const warm = { ...set('Squat', 200, at(6, 8)), warmup: true }
+  const day = [warm, set('Squat', 105, at(6, 9))]
+  assert.equal(volume(day), 525)
+  assert.equal(progress([...sets, ...day], 'Squat').points.at(-1).best, 105)
+  assert.deepEqual(records([...sets, warm], at(6, 10)), [])
+  assert.deepEqual(newExercise([...sets, ...day], ['Squat', 1], at(8, 9)).rows, [{ weight: 200, reps: 5, warmup: true }, { weight: 105, reps: 5 }])
+  assert.deepEqual(lastSession([...sets, warm], 'Squat', at(8, 9)).map(s => s.weight), [100])
+})
+test('muscles cover seven days and keep zeros', () => {
+  const found = Object.fromEntries(muscles([...sets, { ...set('Squat', 40, at(5, 8)), warmup: true }], at(9, 10)))
+  assert.deepEqual([found.Legs, found.Other, found.Chest, 'Full body' in found], [3, 1, 0, false])
+})
+test('a backup is due after a week with something new', () => {
+  assert.equal(backupDue([], 0, at(20, 9)), false)
+  assert.equal(backupDue(sets, 0, at(7, 9)), false)
+  assert.equal(backupDue(sets, 0, at(9, 9)), true)
+  assert.equal(backupDue(sets, at(4, 12), at(20, 9)), true)
+  assert.equal(backupDue(sets, at(6, 9), at(20, 9)), false)
 })
 test('every listed exercise is in the library', () => {
   const planned = Object.values(splits).flatMap(Object.values).flat().map(([e]) => e)
@@ -60,9 +92,10 @@ test('every listed exercise is in the library', () => {
 })
 test('backups read both formats and reject bad routines', () => {
   const routines = [{ name: 'Mine', exercises: [['Squat', 3], ['Bench', 2, 6, 10]] }]
-  assert.deepEqual(readBackup(sets), { sets, routines: [] })
-  assert.deepEqual(readBackup({ sets, routines }), { sets, routines })
-  for (const bad of [null, {}, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }]) assert.throws(() => readBackup(bad))
+  assert.deepEqual(readBackup(sets), { sets, routines: [], notes: {} })
+  assert.deepEqual(readBackup({ sets, routines }), { sets, routines, notes: {} })
+  assert.deepEqual(readBackup({ sets, routines, notes: { Squat: 'Low bar' } }).notes, { Squat: 'Low bar' })
+  for (const bad of [null, {}, { sets, routines, notes: null }, { sets, routines, notes: { Squat: 1 } }, { sets: [{ ...sets[0], warmup: 'x' }], routines }, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }]) assert.throws(() => readBackup(bad))
 })
 test('a day is titled by what was trained most', () => {
   const day = [set('Crunch', 0, 1), set('bench press', 60, 2), set('Push-Up', 0, 3)]
