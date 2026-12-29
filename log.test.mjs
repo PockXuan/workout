@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { onDay, exercises, canonicalName, lastSession, progress, merge } from './log.js'
-import { library } from './exercises.js'
+import { onDay, exercises, canonicalName, lastSession, progress, plates, isBarbell, merge } from './log.js'
+import { barbell, library } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
 const set = (exercise, weight, t) => ({ exercise, weight, reps: 5, at: t })
@@ -31,6 +31,13 @@ test('exercise list adds only names missing from the library, which has no dupli
   assert.equal(exercises([]).Yours, undefined)
   const names = Object.values(library).flat().map(n => n.toLowerCase())
   assert.equal(new Set(names).size, names.length)
+})
+test('plates fill each side of a 20 kg bar', () => {
+  assert.deepEqual(plates(20), { on: [], left: 0 })
+  assert.deepEqual(plates(142.5), { on: [25, 25, 10, 1.25], left: 0 })
+  assert.deepEqual(plates(61), { on: [20], left: 1 })
+  assert.ok(isBarbell('squat ') && !isBarbell('Leg Press'))
+  assert.deepEqual(barbell.filter(b => !Object.values(library).flat().includes(b)), [])
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

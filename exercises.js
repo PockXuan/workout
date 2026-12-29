@@ -1,4 +1,7 @@
 // Strength exercises by type. Renaming one splits its history, because logged sets store the name.
+export const barbell = ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Close-Grip Bench Press', 'Deadlift', 'Romanian Deadlift', 'Sumo Deadlift',
+  'Barbell Row', 'Overhead Press', 'Upright Row', 'Barbell Curl', 'Squat', 'Front Squat', 'Hip Thrust', 'Power Clean', 'Clean and Jerk', 'Snatch', 'Thruster']
+
 export const library = {
   Chest: ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Dumbbell Bench Press', 'Incline Dumbbell Press', 'Machine Chest Press', 'Dumbbell Fly', 'Cable Fly', 'Pec Deck', 'Chest Dip', 'Push-Up'],
   Back: ['Deadlift', 'Barbell Row', 'Dumbbell Row', 'T-Bar Row', 'Seated Cable Row', 'Machine Row', 'Lat Pulldown', 'Straight-Arm Pulldown', 'Pull-Up', 'Chin-Up', 'Assisted Pull-Up', 'Back Extension'],

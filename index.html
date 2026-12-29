@@ -9,96 +9,178 @@
 <link rel="icon" href="icon.png">
 <title>Workout</title>
 <style>
-:root { color-scheme: light dark; --accent: #175cd3; --on-accent: #fff; --line: #d0d5dd }
-@media (prefers-color-scheme: dark) { :root { --accent: #84b6ff; --on-accent: #0b1a30; --line: #475467 } }
+:root { color-scheme: light dark; --floor: #e9edf0; --field: #fff; --ink: #1b232b; --quiet: #56616c; --line: #c3cbd2;
+  --go: #f7c600; --done: #1f58b8; --trace: #1f58b8; --steel: #8a96a1; --numbers: 'DIN Condensed', 'Avenir Next Condensed', system-ui, sans-serif }
+@media (prefers-color-scheme: dark) { :root { --floor: #232b33; --field: #303a44; --ink: #f0f3f5; --quiet: #a9b4be; --line: #4a5661; --done: #3a70d0; --trace: #8db8ff } }
 * { box-sizing: border-box }
-body { font: 17px/1.4 -apple-system, system-ui, sans-serif; max-width: 30rem; margin: auto;
-  padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)) }
-h1 { font-size: 1.6rem; margin: 0 0 1rem }
-h2 { font-size: 1.1rem; margin: 1.5rem 0 .25rem }
-label { display: block; font-size: .9rem }
-input, select, button { font: inherit; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 0 .75rem }
-#browse { width: 100%; margin-bottom: .75rem }
-input { width: 100%; font-size: 1.25rem }
-.row { display: flex; gap: .75rem; align-items: end; margin: .75rem 0 }
-.row > * { flex: 1 }
-.primary { width: 100%; background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600 }
-#timer { font-size: 2.5rem; font-variant-numeric: tabular-nums; min-height: 3.5rem; text-align: center; margin: .5rem 0 }
+[hidden] { display: none !important }
+body { font: 17px/1.4 -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--floor); max-width: 30rem; margin: auto;
+  padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom)) }
+h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+h2 { font-size: 1.25rem; margin: 1.25rem 0 .25rem }
+p { margin: .5rem 0 }
+input, select, button { font: inherit; color: inherit; min-height: 48px; border: 0; border-radius: 6px; padding: 0 .75rem; background: var(--field) }
+select { appearance: none; -webkit-appearance: none; padding-right: 2rem; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237c8894' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right .75rem center }
+::placeholder { color: var(--quiet); opacity: 1 }
+button { background: none; border: 1.5px solid var(--line) }
+:focus-visible { outline: 3px solid var(--trace); outline-offset: 2px }
+.row { display: flex; gap: .5rem; align-items: center }
+.quiet { color: var(--quiet) }
+
+#exercise { flex: 1; min-width: 0; font-size: 1.35rem; font-weight: 700; min-height: 56px }
+#browse { width: 6.75rem; min-height: 56px }
+#last { min-height: 1.4em }
+#bar { display: block; width: calc(100% + 2rem); margin: .5rem -1rem 0 }
+#bar text { font: 14px var(--numbers); text-anchor: middle }
+#each-side { margin: 0 0 1rem }
+.new { animation: load .25s ease-out }
+@keyframes load { from { transform: translateX(60px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .new { animation: none } }
+.lift { display: grid; grid-template-columns: 3fr auto 2fr; gap: .5rem; align-items: end; margin-bottom: .75rem }
+.lift label { color: var(--quiet); font-size: .95rem }
+.lift span { font: 2.5rem/80px var(--numbers) }
+.lift input { display: block; width: 100%; height: 80px; padding: 1.1rem 0 0; text-align: center; font: 4rem/1 var(--numbers); color: var(--ink); appearance: textfield; -moz-appearance: textfield }
+.lift input::-webkit-inner-spin-button { display: none; -webkit-appearance: none }
+.primary { width: 100%; min-height: 64px; border: 0; background: var(--go); color: #1b232b; font-size: 1.25rem; font-weight: 700 }
+.primary:active { transform: translateY(2px) }
+.rest { justify-content: space-between; min-height: 72px; margin-top: .5rem }
+#timer { font: 3.5rem/1 var(--numbers); padding-top: .5rem }
+#timer:empty { display: none }
+
 ul { list-style: none; padding: 0; margin: 0 }
-li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
-li button { border: 0; background: none; color: inherit }
-#month { text-align: center; align-self: center; font-weight: 600 }
-#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center }
-#calendar > * { padding: 0; min-width: 0 }
-#calendar button { border: 0; background: none; color: inherit }
-#calendar .done { background: var(--accent); color: var(--on-accent); font-weight: 600 }
-#calendar [aria-pressed=true] { outline: 3px solid currentColor; outline-offset: -5px }
-#calendar [aria-current] { text-decoration: underline }
-#chart-exercise { width: 100% }
-figure { margin: 1rem 0 }
-svg { display: block; width: 100%; touch-action: pan-y }
-svg text { font-size: 12px; fill: currentColor }
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
-th, td { text-align: left; padding: .5rem 0; border-bottom: 1px solid var(--line) }
-summary { min-height: 48px; align-content: center }
+li { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; align-items: center; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+li b, td { font: 1.5rem/1 var(--numbers); padding-top: .25rem }
+li button { border: 0; color: var(--quiet); padding-right: 0 }
+
+#month { flex: 1; font-size: 1.5rem; font-weight: 700 }
+.step { width: 48px; padding: 0; font-size: 1.5rem }
+#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; margin: 1rem 0 }
+#calendar button { width: 46px; min-height: 46px; padding: 0; border: 0; border-radius: 50%; font-variant-numeric: tabular-nums }
+#calendar .done { background: var(--done); color: #fff; font-weight: 700 }
+#calendar [aria-pressed=true] { box-shadow: 0 0 0 2px var(--floor), 0 0 0 4.5px var(--ink) }
+#calendar [aria-current] { text-decoration: underline; text-underline-offset: 4px; font-weight: 700 }
+#picked { font-weight: 700; margin-top: 1.25rem }
+
+#chart-exercise { width: 100%; min-height: 56px; font-size: 1.35rem; font-weight: 700 }
+figure { margin: 1.5rem 0 }
+figure svg { display: block; width: 100%; margin-top: .5rem; touch-action: pan-y }
+figure text { font-size: 12px; fill: var(--quiet) }
+table { width: 100%; border-collapse: collapse }
+th { font-size: .95rem; color: var(--quiet); font-weight: 400 }
+th, td { text-align: left; border-bottom: 1px solid var(--line); height: 44px }
+summary { min-height: 48px; line-height: 48px }
+
+nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--field); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom) }
+nav button { flex: 1; max-width: 10rem; min-height: 60px; border: 0; border-top: 4px solid transparent; border-radius: 0; color: var(--quiet) }
+nav [aria-current] { color: var(--ink); font-weight: 700; border-top-color: var(--ink) }
+nav button:focus-visible { outline-offset: -4px }
 </style>
 </head>
 <body>
 <h1>Workout</h1>
+<main id="log">
 <form id="form">
-  <label>Browse by type <select id="browse"></select></label>
-  <label>Exercise <input id="exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences"></label>
-  <datalist id="names"></datalist>
-  <p id="last" aria-live="polite"></p>
   <div class="row">
+    <input id="exercise" aria-label="Exercise" placeholder="Exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
+    <select id="browse" aria-label="Browse exercises by type"></select>
+  </div>
+  <datalist id="names"></datalist>
+  <p id="last" class="quiet" aria-live="polite"></p>
+  <div id="barbell">
+    <svg id="bar" viewBox="0 0 390 130" aria-hidden="true"></svg>
+    <p id="each-side" class="quiet"></p>
+  </div>
+  <div class="lift">
     <label>Weight (kg) <input id="weight" type="number" inputmode="decimal" min="0" step="any" required></label>
+    <span aria-hidden="true">×</span>
     <label>Reps <input id="reps" type="number" inputmode="numeric" min="1" step="1" required></label>
   </div>
   <button class="primary">Log set</button>
 </form>
-<div id="timer" role="timer"></div>
-<div class="row">
+<div class="row rest">
+  <div id="timer" role="timer"></div>
+  <button id="skip" type="button" hidden>Skip rest</button>
   <label>Rest <select id="rest">
     <option value="60">1:00</option><option value="90">1:30</option><option value="120" selected>2:00</option>
     <option value="180">3:00</option><option value="300">5:00</option>
   </select></label>
-  <button id="skip" type="button">Skip rest</button>
 </div>
 <h2>Today</h2>
 <ul id="today"></ul>
-<h2>Calendar</h2>
+</main>
+<main id="history" hidden>
 <div class="row">
-  <button id="previous" type="button" aria-label="Previous month">‹</button>
   <div id="month" aria-live="polite"></div>
-  <button id="next" type="button" aria-label="Next month">›</button>
+  <button id="previous" class="step" type="button" aria-label="Previous month">‹</button>
+  <button id="next" class="step" type="button" aria-label="Next month">›</button>
 </div>
 <div id="calendar"></div>
 <p id="picked" aria-live="polite"></p>
 <ul id="picked-sets"></ul>
-<h2>Progress</h2>
+<h2>Backup</h2>
+<p class="quiet">Your log is stored only on this phone.</p>
+<div class="row">
+  <button id="export" type="button">Export</button>
+  <button id="import" type="button">Restore</button>
+</div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+</main>
+<main id="charts" hidden>
 <p id="no-progress">Log a set to see your progress.</p>
 <div id="progress">
-  <label>Exercise <select id="chart-exercise"></select></label>
+  <select id="chart-exercise" aria-label="Exercise"></select>
   <figure><figcaption id="best-label"></figcaption><svg id="best" viewBox="0 0 340 140" role="img"></svg></figure>
   <figure><figcaption id="total-label"></figcaption><svg id="total" viewBox="0 0 340 140" role="img"></svg></figure>
   <details><summary>Show numbers</summary>
     <table><thead><tr><th>Date</th><th id="best-head"></th><th id="total-head"></th></tr></thead><tbody id="numbers"></tbody></table>
   </details>
 </div>
-<h2>Backup</h2>
-<p>Your log is stored only on this phone.</p>
-<div class="row">
-  <button id="export" type="button">Export</button>
-  <button id="import" type="button">Restore</button>
-</div>
-<input id="file" type="file" accept=".json,application/json" hidden>
+</main>
+<nav>
+  <button type="button" data-view="log" aria-current="page">Log</button>
+  <button type="button" data-view="history">Calendar</button>
+  <button type="button" data-view="charts">Progress</button>
+</nav>
 <script type="module">
-// Bump v here and in sw.js whenever log.js changes, or a new page can run with an old cached log.js.
-import { onDay, exercises, canonicalName, lastSession, progress, merge } from './log.js?v=2'
+// Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
+import { onDay, exercises, canonicalName, lastSession, progress, plates, isBarbell, merge } from './log.js?v=3'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
-const text = s => `${s.weight} kg × ${s.reps}`
+const text = s => s.weight ? `${s.weight} kg × ${s.reps}` : `${s.reps} reps`
+
+for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
+  for (const other of document.querySelectorAll('nav button')) {
+    $(other.dataset.view).hidden = other !== tab
+    other.toggleAttribute('aria-current', other === tab)
+  }
+  tab.setAttribute('aria-current', 'page')
+  scrollTo(0, 0)
+}
+
+// Competition plate colours: [fill, text, height].
+const looks = {
+  25: ['#c4262e', '#fff', 124], 20: ['#1f58b8', '#fff', 124], 15: ['#f7c600', '#1b232b', 124], 10: ['#1f7a45', '#fff', 124],
+  5: ['#fff', '#1b232b', 76], 2.5: ['#2a3036', '#fff', 62], 1.25: ['#aab4bd', '#1b232b', 50],
+}
+let loaded = []
+function drawBar() {
+  const weight = $('weight').valueAsNumber
+  const name = $('exercise').value
+  $('barbell').hidden = name.trim() !== '' && !isBarbell(name)
+  const { on, left } = weight >= 20 && weight <= 600 ? plates(weight) : { on: [], left: 0 }
+  const width = Math.min(30, 270 / on.length)
+  $('bar').innerHTML = '<path d="M0 61h70v8H0zM84 56h296v18H84z" fill="var(--steel)"/><rect x="70" y="48" width="14" height="34" rx="3" fill="var(--quiet)"/>' +
+    on.map((p, i) => {
+      const [fill, ink, height] = looks[p]
+      const x = 86 + i * width
+      return `<g class="${loaded[i] === p ? '' : 'new'}"><rect x="${x}" y="${65 - height / 2}" width="${width - 2}" height="${height}" rx="4" fill="${fill}" stroke="var(--steel)" stroke-width=".75"/><text x="${x + width / 2 - 1}" y="71" fill="${ink}">${p}</text></g>`
+    }).join('')
+  loaded = on
+  $('each-side').textContent = on.length ? `Each side: ${on.join(' + ')}${left ? ` (${left} kg short in total)` : ''}`
+    : weight === 20 ? 'Just the 20 kg bar' : weight < 20 ? 'Lighter than a 20 kg bar' : 'Enter a weight to see the plates for a 20 kg bar'
+}
+$('weight').oninput = drawBar
 
 function save(sets) {
   try {
@@ -114,7 +196,7 @@ function render() {
   const sets = load()
   const groups = Object.entries(exercises(sets))
   $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
-  $('browse').replaceChildren(new Option('Choose an exercise…', ''), ...groups.map(([type, names]) => {
+  $('browse').replaceChildren(new Option('Browse', ''), ...groups.map(([type, names]) => {
     const group = document.createElement('optgroup')
     group.label = type
     group.append(...names.map(e => new Option(e, e)))
@@ -135,7 +217,9 @@ function item(s) {
   del.onclick = () => {
     if (confirm(`Delete ${s.exercise} ${text(s)}?`) && save(load().filter(x => x.at !== s.at))) render()
   }
-  li.append(`${s.exercise}: ${text(s)}`, del)
+  const lift = document.createElement('b')
+  lift.textContent = text(s)
+  li.append(s.exercise, lift, del)
   return li
 }
 
@@ -217,9 +301,9 @@ function drawChart(key, name, unit, points) {
   const date = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' })
   const grid = [...new Map([points[values.indexOf(low)], points[values.indexOf(high)]].map(p => [p[key], p])).values()]
   svg.innerHTML = grid.map(p => `<path d="M${left} ${y(p)}H${right}" stroke="var(--line)"/><text x="${left - 8}" y="${y(p) + 4}" text-anchor="end">${p[key].toLocaleString(undefined, { maximumFractionDigits: p[key] < 1000 ? 2 : 0 })}</text>`).join('') +
-    `<polyline points="${points.map(p => `${x(p)},${y(p)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>` +
+    `<polyline points="${points.map(p => `${x(p)},${y(p)}`).join(' ')}" fill="none" stroke="var(--trace)" stroke-width="2" stroke-linejoin="round"/>` +
     (end === start ? '' : `<text x="${left}" y="134">${date(start)}</text><text x="${right}" y="134" text-anchor="end">${date(end)}</text>`) +
-    `<circle r="5" fill="var(--accent)"/>`
+    `<circle r="5" fill="var(--trace)"/>`
   const show = p => {
     svg.lastChild.setAttribute('cx', x(p))
     svg.lastChild.setAttribute('cy', y(p))
@@ -255,6 +339,7 @@ function pickExercise() {
   const first = onDay(sets, Date.now()).findLast(s => s.exercise === name) ?? lastSession(sets, name, Date.now())[0]
   $('weight').value = first?.weight ?? ''
   $('reps').value = first?.reps ?? ''
+  drawBar()
 }
 
 $('form').onsubmit = e => {
@@ -300,6 +385,7 @@ function tick() {
   const end = Number(localStorage.getItem('restEnd'))
   if (!end) return
   const left = Math.ceil((end - Date.now()) / 1000)
+  $('skip').hidden = left <= 0
   if (left > 0) {
     $('timer').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
   } else {
@@ -309,7 +395,7 @@ function tick() {
   }
 }
 setInterval(tick, 250)
-$('skip').onclick = () => { endRest(); $('timer').textContent = '' }
+$('skip').onclick = () => { endRest(); $('timer').textContent = ''; $('skip').hidden = true }
 $('rest').value = localStorage.getItem('rest') ?? '120'
 $('rest').onchange = () => localStorage.setItem('rest', $('rest').value)
 
@@ -340,6 +426,7 @@ document.addEventListener('visibilitychange', () => {
 navigator.storage?.persist?.()
 navigator.serviceWorker?.register('sw.js')
 render()
+drawBar()
 </script>
 </body>
 </html>

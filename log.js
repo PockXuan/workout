@@ -1,4 +1,4 @@
-import { library } from './exercises.js'
+import { barbell, library } from './exercises.js?v=3'
 
 // A set is { exercise, weight, reps, at }, where `at` (ms timestamp) also identifies it.
 // shortcut: a session is a calendar day, so training past midnight splits in two; group by time gap if that matters.
@@ -36,6 +36,17 @@ export function progress(sets, name) {
       total: session.reduce((sum, s) => sum + (weighted ? s.weight * s.reps : s.reps), 0),
     })),
   }
+}
+
+export const isBarbell = name => barbell.some(b => same(b, name))
+
+// Plates for each side, heaviest first; `left` is what standard plates cannot make up.
+// shortcut: assumes a 20 kg bar and 25 to 1.25 kg plates; make them settings if your gym differs.
+export function plates(weight) {
+  const on = []
+  let side = (weight - 20) / 2
+  for (const p of [25, 20, 15, 10, 5, 2.5, 1.25]) for (; side >= p; side -= p) on.push(p)
+  return { on, left: Number((side * 2).toFixed(2)) }
 }
 
 const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== '' &&
