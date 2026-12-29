@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, splits } from './exercises.js?v=9'
+import { barbell, bodyweight, library, light, splits } from './exercises.js?v=10'
 export { splits }
 
 // A set is { exercise, weight, reps, at, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
@@ -59,14 +59,21 @@ function next(name, last, count, low, high) {
   return { tip: 'Try one more rep than last time.', rows: last.map(s => ({ ...s, reps: top > 0 && s.reps >= high ? s.reps : s.reps + 1 })) }
 }
 
-// An exercise for the open workout, filled in from the last session, with a step up if it has a rep range. `item` is [exercise, sets, fewest reps, most reps].
-export function newExercise(sets, [exercise, count, low, high], now) {
+// A routine's exercise is [exercise, sets, fewest reps, most reps, cue], where the reps and the cue may each be missing.
+export function readItem([exercise, sets, ...rest]) {
+  const [low, high] = rest.filter(Number.isInteger)
+  return { exercise, sets, low, high, cue: rest.find(r => typeof r === 'string') }
+}
+
+// An exercise for the open workout, filled in from the last session, with a step up if it has a rep range.
+export function newExercise(sets, item, now) {
+  const { exercise, sets: count, low, high, cue } = readItem(item)
   const name = canonicalName(sets, exercise)
   const session = lastSession(sets, name, now)
   const last = working(session)
-  const { tip, rows } = low && last.length ? next(name, last, count, low, high) : { rows: last }
+  const { tip, rows } = low && last.length && !light.some(l => same(l, name)) ? next(name, last, count, low, high) : { rows: last }
   const blank = { weight: isBarbell(name) ? 20 : bodyweight.some(b => same(b, name)) ? 0 : null, reps: low ?? null }
-  return { exercise: name, low, high, ...(tip && { tip }), rows: [
+  return { exercise: name, low, high, ...(cue && { cue }), ...(tip && { tip }), rows: [
     ...session.filter(s => s.warmup).map(({ weight, reps }) => ({ weight, reps, warmup: true })),
     ...Array.from({ length: count }, (_, i) => {
       const { weight, reps } = rows[i] ?? rows.at(-1) ?? blank
@@ -134,13 +141,14 @@ const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== 
   (s.warmup === undefined || typeof s.warmup === 'boolean')
 
 // Rep targets may be left blank, given as one number, or typed in either order.
-export function routineItem(exercise, sets, from, to) {
+export function routineItem(exercise, sets, from, to, cue) {
   const reps = [from ?? to, to ?? from].filter(n => n).sort((a, b) => a - b)
-  return [exercise, sets, ...reps]
+  return [exercise, sets, ...reps, ...(cue?.trim() ? [cue.trim()] : [])]
 }
 
 const validRoutine = r => r && typeof r.name === 'string' && r.name.trim() !== '' && Array.isArray(r.exercises) &&
-  r.exercises.every(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].trim() !== '' && e.slice(1).every(n => Number.isInteger(n) && n > 0 && n < 1000) && e.length > 1)
+  r.exercises.every(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].trim() !== '' && e.length > 1 &&
+    e.slice(1).every((n, i, rest) => Number.isInteger(n) ? n > 0 && n < 1000 : typeof n === 'string' && i > 0 && i === rest.length - 1))
 
 // Backups made before routines existed are a plain list of sets, and later ones may lack notes.
 export function readBackup(data) {

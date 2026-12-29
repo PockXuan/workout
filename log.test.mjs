@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
+import { muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -64,6 +64,7 @@ test('suggestions add reps first, then weight', () => {
   assert.deepEqual(next('Squat', [[80, 10]], 2), [[[80, 10], [80, 10]], 'Reach 10 reps on all 2 sets, then add weight.'])
   assert.deepEqual(next('Lateral Raise', [[8, 10]])[0], [[9, 6]])
   assert.deepEqual(next('Push-Up', [[0, 20]])[0], [[0, 21]])
+  assert.deepEqual(next('Snatch-Grip Deadlift', [[60, 10]]), [[[60, 10]], undefined])
   assert.deepEqual(next('Assisted Pull-Up', [[30, 10]])[0], [[27.5, 6]])
 })
 test('warm-ups come back next time but never count', () => {
@@ -91,11 +92,11 @@ test('every listed exercise is in the library', () => {
   assert.deepEqual([...planned, ...bodyweight].filter(e => !Object.values(library).flat().includes(e)), [])
 })
 test('backups read both formats and reject bad routines', () => {
-  const routines = [{ name: 'Mine', exercises: [['Squat', 3], ['Bench', 2, 6, 10]] }]
+  const routines = [{ name: 'Mine', exercises: [['Squat', 3], ['Bench', 2, 6, 10, 'Slow'], ['Dip', 3, 'To failure']] }]
   assert.deepEqual(readBackup(sets), { sets, routines: [], notes: {} })
   assert.deepEqual(readBackup({ sets, routines }), { sets, routines, notes: {} })
   assert.deepEqual(readBackup({ sets, routines, notes: { Squat: 'Low bar' } }).notes, { Squat: 'Low bar' })
-  for (const bad of [null, {}, { sets, routines, notes: null }, { sets, routines, notes: { Squat: 1 } }, { sets: [{ ...sets[0], warmup: 'x' }], routines }, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }]) assert.throws(() => readBackup(bad))
+  for (const bad of [null, {}, { sets, routines, notes: null }, { sets, routines, notes: { Squat: 1 } }, { sets: [{ ...sets[0], warmup: 'x' }], routines }, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 'Slow']] }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 3, 'Slow', 6]] }] }]) assert.throws(() => readBackup(bad))
 })
 test('a day is titled by what was trained most', () => {
   const day = [set('Crunch', 0, 1), set('bench press', 60, 2), set('Push-Up', 0, 3)]
@@ -107,6 +108,13 @@ test('routine rep targets can be blank, single or reversed', () => {
   assert.deepEqual(routineItem('Squat', 3, 8), ['Squat', 3, 8, 8])
   assert.deepEqual(routineItem('Squat', 3, undefined, 8), ['Squat', 3, 8, 8])
   assert.deepEqual(routineItem('Squat', 3, 12, 8), ['Squat', 3, 8, 12])
+})
+test('cues survive with or without rep targets', () => {
+  assert.deepEqual(routineItem('Dip', 3, undefined, undefined, ' To failure '), ['Dip', 3, 'To failure'])
+  assert.deepEqual(readItem(['Dip', 3, 'To failure']), { exercise: 'Dip', sets: 3, low: undefined, high: undefined, cue: 'To failure' })
+  assert.deepEqual(readItem(['Dip', 3, 6, 8, 'Slow']), { exercise: 'Dip', sets: 3, low: 6, high: 8, cue: 'Slow' })
+  assert.equal(newExercise([], ['Push-Up Plus', 3, 'To failure'], 0).rows[0].reps, null)
+  for (const list of Object.values(splits).flatMap(Object.values)) readBackup({ sets: [], routines: [{ name: 'x', exercises: list }] })
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

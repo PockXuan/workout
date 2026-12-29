@@ -68,6 +68,7 @@ button:disabled { opacity: .4 }
 .targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px }
 .targets label { font-size: 13px; color: var(--quiet) }
 .targets input { display: block; width: 100%; font-size: 17px; color: var(--ink) }
+.cue { width: 100%; margin-top: 8px }
 #edit-browse { margin: 16px 0 8px }
 
 /* Open workout */
@@ -252,7 +253,7 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readBackup, merge } from './log.js?v=9'
+import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=10'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -286,7 +287,7 @@ const showTab = view => {
 }
 for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => showTab(tab.dataset.view)
 
-// The open workout: { name, started, exercises: [{ exercise, low, high, tip, plates, rows: [{ weight, reps, warmup, at }] }] }.
+// The open workout: { name, started, exercises: [{ exercise, low, high, cue, tip, plates, rows: [{ weight, reps, warmup, at }] }] }.
 // It is stored on every change because iOS often closes web apps in the background.
 // A row has `at` once ticked, which is also when its set enters the log.
 let draft = JSON.parse(localStorage.getItem('draft') ?? 'null')
@@ -367,10 +368,10 @@ function renderStart() {
 }
 $('empty').onclick = () => begin('Workout', [])
 
-// The routine being edited: { original, name, items: [{ exercise, sets, low, high }] }. `original` is the saved name it replaces, if any.
+// The routine being edited: { original, name, items: [{ exercise, sets, low, high, cue }] }. `original` is the saved name it replaces, if any.
 let editing = null
 function edit(name, list, original) {
-  editing = { original, name, items: list.map(([exercise, sets, low, high]) => ({ exercise, sets, low, high })) }
+  editing = { original, name, items: list.map(readItem) }
   render()
   scrollTo(0, 0)
 }
@@ -392,7 +393,8 @@ function renderEditor() {
         ...(i > 0 ? [['Move up', move(i, -1)]] : []),
         ...(i < items.length - 1 ? [['Move down', move(i, 1)]] : []),
         ['Remove exercise', () => { items.splice(i, 1); renderEditor() }]])),
-      make('div', { className: 'targets' }, field('sets', 'Sets', 20, true), field('low', 'Reps from', 999, false), field('high', 'Reps to', 999, false)))
+      make('div', { className: 'targets' }, field('sets', 'Sets', 20, true), field('low', 'Reps from', 999, false), field('high', 'Reps to', 999, false)),
+      make('input', { className: 'cue', value: item.cue ?? '', placeholder: 'Cue, such as “to failure” (optional)', ariaLabel: `${item.exercise} cue`, autocomplete: 'off', oninput: e => { item.cue = e.target.value } }))
   }))
   if (!items.length) $('items').append(make('p', { className: 'quiet', textContent: 'Add at least one exercise.' }))
   $('save-edit').disabled = !items.length
@@ -415,7 +417,7 @@ $('edit-form').onsubmit = e => {
   document.activeElement.blur()
   const name = editing.name.trim()
   const { original } = editing
-  const routine = { name, exercises: editing.items.map(i => routineItem(i.exercise, i.sets, i.low, i.high)) }
+  const routine = { name, exercises: editing.items.map(i => routineItem(i.exercise, i.sets, i.low, i.high, i.cue)) }
   const all = loadRoutines()
   if (name !== original && all.some(r => r.name === name) && !confirm(`Replace your routine ${name}?`)) return
   const others = all.filter(r => r.name === original || r.name !== name)
@@ -543,6 +545,7 @@ function exerciseCard(e, index, last) {
       ...options),
     note,
     ...(e.low ? [make('p', { textContent: `Aim for ${e.low === e.high ? e.low : `${e.low}–${e.high}`} reps` })] : []),
+    ...(e.cue ? [make('p', { textContent: e.cue })] : []),
     ...(e.tip ? [make('p', { className: 'tip', textContent: e.tip })] : []),
     rest, table, box,
     make('button', { type: 'button', className: 'wide', textContent: '+ Add Set', ariaLabel: `Add a set of ${e.exercise}`, onclick: change(() => {
@@ -601,7 +604,7 @@ $('save-routine').onsubmit = e => {
   e.preventDefault()
   document.activeElement.blur()
   const name = $('routine-name').value.trim()
-  const routine = { name, exercises: draft.exercises.map(x => [x.exercise, Math.max(1, working(x.rows).length), ...(x.low ? [x.low, x.high] : [])]) }
+  const routine = { name, exercises: draft.exercises.map(x => [x.exercise, Math.max(1, working(x.rows).length), ...(x.low ? [x.low, x.high] : []), ...(x.cue ? [x.cue] : [])]) }
   if (save([...loadRoutines().filter(r => r.name !== name), routine], 'routines')) close()
 }
 

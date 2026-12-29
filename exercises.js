@@ -1,29 +1,42 @@
 // Strength exercises by type. Renaming one splits its history, because logged sets store the name.
-export const barbell = ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Close-Grip Bench Press', 'Deadlift', 'Romanian Deadlift', 'Sumo Deadlift',
+export const barbell = ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Close-Grip Bench Press', 'Deadlift', 'Romanian Deadlift', 'Sumo Deadlift', 'Snatch-Grip Deadlift',
   'Barbell Row', 'Overhead Press', 'Upright Row', 'Barbell Curl', 'Squat', 'Front Squat', 'Hip Thrust', 'Power Clean', 'Clean and Jerk', 'Snatch', 'Thruster']
 
 // Start at 0 kg instead of blank; any added weight can still be entered.
 export const bodyweight = ['Push-Up', 'Pull-Up', 'Chin-Up', 'Chest Dip', 'Triceps Dip', 'Back Extension', 'Glute Bridge', 'Crunch', 'Sit-Up',
-  'Hanging Leg Raise', 'Lying Leg Raise', 'Russian Twist', 'Ab Wheel Rollout', 'Burpee']
+  'Hanging Leg Raise', 'Lying Leg Raise', 'Russian Twist', 'Ab Wheel Rollout', 'Burpee',
+  'Biceps Chin Curl', 'Angels and Devils', 'Band External Rotation', 'Push-Up Plus', 'Slick Floor Bridge Curl']
+
+// Meant to stay light, so more weight is never suggested.
+export const light = ['Snatch-Grip Deadlift']
 
 export const library = {
-  Chest: ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Dumbbell Bench Press', 'Incline Dumbbell Press', 'Machine Chest Press', 'Dumbbell Fly', 'Cable Fly', 'Pec Deck', 'Chest Dip', 'Push-Up'],
-  Back: ['Deadlift', 'Barbell Row', 'Dumbbell Row', 'T-Bar Row', 'Seated Cable Row', 'Machine Row', 'Lat Pulldown', 'Straight-Arm Pulldown', 'Pull-Up', 'Chin-Up', 'Assisted Pull-Up', 'Back Extension'],
-  Shoulders: ['Overhead Press', 'Dumbbell Shoulder Press', 'Machine Shoulder Press', 'Arnold Press', 'Lateral Raise', 'Cable Lateral Raise', 'Front Raise', 'Rear Delt Fly', 'Face Pull', 'Upright Row', 'Shrug'],
-  Biceps: ['Barbell Curl', 'Dumbbell Curl', 'Incline Dumbbell Curl', 'Hammer Curl', 'Preacher Curl', 'Cable Curl', 'Concentration Curl'],
-  Triceps: ['Triceps Pushdown', 'Overhead Triceps Extension', 'Skull Crusher', 'Close-Grip Bench Press', 'Triceps Dip', 'Triceps Kickback'],
-  Legs: ['Squat', 'Front Squat', 'Goblet Squat', 'Hack Squat', 'Leg Press', 'Lunge', 'Bulgarian Split Squat', 'Step-Up', 'Leg Extension', 'Romanian Deadlift', 'Sumo Deadlift', 'Lying Leg Curl', 'Seated Leg Curl', 'Standing Calf Raise', 'Seated Calf Raise'],
+  Chest: ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Dumbbell Bench Press', 'Incline Dumbbell Press', 'Machine Chest Press', 'Dumbbell Fly', 'Cable Fly', 'Pec Deck', 'Chest Dip', 'Push-Up', 'High-to-Low Cable Crossover', 'Underhand Dumbbell Bench Press', 'Dumbbell Floor Fly', 'Push-Up Plus'],
+  Back: ['Deadlift', 'Barbell Row', 'Dumbbell Row', 'T-Bar Row', 'Seated Cable Row', 'Machine Row', 'Lat Pulldown', 'Straight-Arm Pulldown', 'Pull-Up', 'Chin-Up', 'Assisted Pull-Up', 'Back Extension', 'Snatch-Grip Deadlift', 'Chest-Supported Row', 'Gorilla Row', 'Dumbbell Pullover'],
+  Shoulders: ['Overhead Press', 'Dumbbell Shoulder Press', 'Machine Shoulder Press', 'Arnold Press', 'Lateral Raise', 'Cable Lateral Raise', 'Front Raise', 'Rear Delt Fly', 'Face Pull', 'Upright Row', 'Shrug', '1½ Lateral Raise', 'Dumbbell High Pull', 'Abduction Row', 'Angels and Devils', 'Band External Rotation'],
+  Biceps: ['Barbell Curl', 'Dumbbell Curl', 'Incline Dumbbell Curl', 'Hammer Curl', 'Preacher Curl', 'Cable Curl', 'Concentration Curl', 'Waiter Curl', 'Biceps Chin Curl'],
+  Triceps: ['Triceps Pushdown', 'Overhead Triceps Extension', 'Skull Crusher', 'Close-Grip Bench Press', 'Triceps Dip', 'Triceps Kickback', 'Lying Triceps Extension'],
+  Legs: ['Squat', 'Front Squat', 'Goblet Squat', 'Hack Squat', 'Leg Press', 'Lunge', 'Bulgarian Split Squat', 'Step-Up', 'Leg Extension', 'Romanian Deadlift', 'Sumo Deadlift', 'Lying Leg Curl', 'Seated Leg Curl', 'Standing Calf Raise', 'Seated Calf Raise', 'Reverse Lunge', 'Single-Leg Romanian Deadlift', 'Slick Floor Bridge Curl'],
   Glutes: ['Hip Thrust', 'Glute Bridge', 'Cable Kickback', 'Hip Abduction', 'Hip Adduction'],
   Core: ['Crunch', 'Cable Crunch', 'Sit-Up', 'Hanging Leg Raise', 'Lying Leg Raise', 'Russian Twist', 'Ab Wheel Rollout'],
   'Full body': ['Power Clean', 'Clean and Jerk', 'Snatch', 'Thruster', 'Kettlebell Swing', 'Burpee'],
 }
 
-// Splits and their workouts: [exercise, sets, fewest reps, most reps]. 
+// Splits and their workouts: [exercise, sets, fewest reps, most reps, cue]. Leave the reps out for sets to failure; the cue is optional.
+// Push pull legs follows ATHLEAN-X's guide: https://athleanx.com/images/PPLCompleteGuide.pdf
+// Where it says 2-3 sets this uses 3, and its rotating leg exercises are split into Legs 1 and Legs 2.
 export const splits = {
   'Push pull legs': {
-    Push: [['Bench Press', 3, 6, 10], ['Overhead Press', 3, 6, 10], ['Incline Dumbbell Press', 3, 8, 12], ['Lateral Raise', 3, 12, 15], ['Triceps Pushdown', 3, 10, 15]],
-    Pull: [['Deadlift', 3, 4, 6], ['Lat Pulldown', 3, 8, 12], ['Seated Cable Row', 3, 8, 12], ['Face Pull', 3, 12, 15], ['Barbell Curl', 3, 8, 12]],
-    Legs: [['Squat', 3, 6, 10], ['Romanian Deadlift', 3, 8, 12], ['Leg Press', 3, 10, 15], ['Seated Leg Curl', 3, 10, 15], ['Standing Calf Raise', 3, 10, 15]],
+    'Pull 1': [['Deadlift', 1, 5, 5, 'Do 4 warm-up sets first. The work set is about 80% of your max.'], ['Chest-Supported Row', 3, 8, 10], ['Dumbbell Pullover', 3, 10, 12], ['Dumbbell High Pull', 3, 10, 12],
+      ['Biceps Chin Curl', 3, 'To failure. Superset with Overhead Triceps Extension.'], ['Overhead Triceps Extension', 3, 10, 12, 'Superset with Biceps Chin Curl.'], ['Angels and Devils', 3, 15, 20]],
+    'Push 1': [['Bench Press', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['High-to-Low Cable Crossover', 3, 10, 12], ['Dumbbell Shoulder Press', 4, 8, 10, 'Standing.'], ['1½ Lateral Raise', 3, 12, 15, 'Use a light weight.'],
+      ['Lying Triceps Extension', 3, 10, 12, 'To failure. Superset with Waiter Curl.'], ['Waiter Curl', 3, 10, 12, 'Superset with Lying Triceps Extension.'], ['Band External Rotation', 3, 15, 20]],
+    'Legs 1': [['Squat', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['Hip Thrust', 3, 8, 10], ['Reverse Lunge', 3, 10, 12, 'Reps are for each leg.'], ['Single-Leg Romanian Deadlift', 3, 10, 12, 'Reps are for each leg.'], ['Standing Calf Raise', 3, 15, 20]],
+    'Pull 2': [['Snatch-Grip Deadlift', 3, 8, 8, 'Keep it light. Up to 5 sets.'], ['Pull-Up', 3, 6, 8, 'Add weight if you can do more than 8.'], ['Gorilla Row', 3, 10, 12, 'Reps are for each arm.'], ['Straight-Arm Pulldown', 3, 12, 15],
+      ['Barbell Curl', 3, 6, 8, 'Superset with Triceps Pushdown.'], ['Triceps Pushdown', 3, 10, 12, 'Superset with Barbell Curl.'], ['Face Pull', 3, 15, 20]],
+    'Push 2': [['Overhead Press', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['Underhand Dumbbell Bench Press', 3, 8, 10], ['Abduction Row', 3, 8, 10, 'Reps are for each arm.'], ['Dumbbell Floor Fly', 3, 10, 12],
+      ['Close-Grip Bench Press', 3, 6, 8, 'Superset with Dumbbell Curl.'], ['Dumbbell Curl', 3, 10, 12, 'Superset with Close-Grip Bench Press. Any curl works.'], ['Push-Up Plus', 3, 'To failure.']],
+    'Legs 2': [['Squat', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['Hip Thrust', 3, 8, 10], ['Reverse Lunge', 3, 10, 12, 'Reps are for each leg.'], ['Slick Floor Bridge Curl', 3, 'To failure.'], ['Seated Calf Raise', 3, 15, 20]],
   },
   'Upper lower': {
     Upper: [['Bench Press', 3, 6, 10], ['Barbell Row', 3, 6, 10], ['Dumbbell Shoulder Press', 3, 8, 12], ['Lat Pulldown', 3, 8, 12], ['Dumbbell Curl', 2, 10, 15], ['Triceps Pushdown', 2, 10, 15]],
