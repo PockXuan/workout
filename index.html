@@ -30,51 +30,65 @@ button:active { opacity: .7 }
 .unseen { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
 .primary { width: 100%; min-height: 64px; border: 0; background: var(--go); color: #1b232b; font: 700 24px/1 -apple-system, system-ui, sans-serif }
 
-/* Start: each split is a bar, its workouts are the plates. */
-.split { position: relative; display: flex; gap: 4px; margin: 0 -16px; padding: 0 24px 0 40px }
-.split::before { content: ''; position: absolute; inset: 50% 0 auto; height: 16px; margin-top: -8px; background: var(--steel) }
-.split button { position: relative; flex: 1; min-width: 0; min-height: 112px; padding: 8px 12px; border: 0; color: #fff; text-align: left }
-.split button:nth-child(1) { background: #c4262e }
-.split button:nth-child(2) { background: #1f58b8 }
-.split button:nth-child(3) { background: #1f7a45 }
-.split b { display: block; font: 700 24px/1 var(--numbers) }
-.split button:first-child:nth-last-child(3) b, .split button:first-child:nth-last-child(3) ~ button b { font-size: 40px }
-#pick { margin-top: 8px }
-#pick input { flex: 1; min-width: 0 }
+/* Start: routine cards, with a plate as the start button. */
+.card { background: var(--field); border-radius: 8px; padding: 12px; margin: 8px 0 }
+.routine { display: grid; grid-template-columns: 1fr 80px; gap: 12px; padding: 0 0 0 12px; overflow: hidden }
+.routine > div { padding: 12px 0 }
+.routine b { font: 700 24px/1 var(--numbers) }
+.routine p { margin: 4px 0 0; font-size: 15px }
+.start { border: 0; border-radius: 0; background: #2a3036; color: #fff; font-weight: 700 }
+.start.p0 { background: #c4262e }
+.start.p1 { background: #1f58b8 }
+.start.p2 { background: #1f7a45 }
+.remove { border: 0; color: var(--quiet); padding: 0; text-align: left }
 
-/* Lift */
-#exercise { margin: 16px 0 8px }
-#slots { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 }
-#slots > * { flex: 1 0 calc(33% - 8px); display: grid; place-content: center; min-height: 48px; border: 1.5px dashed var(--line); border-radius: 8px; color: var(--quiet) }
-.set { background: var(--done); border: 0 !important; color: #fff !important; font: 700 24px/1 var(--numbers); padding-top: 4px }
-#bar { display: block; width: calc(100% + 32px); margin: 0 -16px }
-#bar text { font: 14px var(--numbers); text-anchor: middle }
-#each-side { margin: 0 }
+/* Workout */
+#top { position: sticky; top: 0; z-index: 1; background: var(--floor); margin: calc(-16px - env(safe-area-inset-top)) -16px 0; padding: calc(12px + env(safe-area-inset-top)) 16px 8px }
+#top h1 { flex: 1; font-size: 32px }
+#top p { margin: 0 }
+#finish { background: var(--go); color: #1b232b; border: 0; font-weight: 700; padding: 0 20px }
+.name { border: 0; padding: 0; font: 700 24px/1 var(--numbers); text-align: left; flex: 1 }
+.table { display: grid; grid-template-columns: 24px minmax(0, 1fr) 72px 56px 48px; gap: 4px; align-items: center; margin: 0 -12px; padding: 0 12px }
+.table > .quiet { font-size: 15px }
+.table > :nth-child(3), .table > :nth-child(4) { text-align: center }
+.card > p { margin: -4px 0 8px }
+.entry { display: contents }
+.entry input { width: 100%; padding: 4px 0 0; text-align: center; font: 700 24px/1 var(--numbers); background: var(--floor); appearance: textfield; -moz-appearance: textfield }
+.entry input::-webkit-inner-spin-button { display: none; -webkit-appearance: none }
+.entry.ticked input { background: var(--done); color: #fff }
+.previous { border: 0; padding: 0; color: var(--quiet); font-size: 15px; text-align: left }
+.tick { padding: 0; font-size: 22px; font-weight: 700; color: var(--quiet) }
+.ticked .tick { background: var(--done); border-color: var(--done); color: #fff }
+.tools { display: none }
+.active .tools { display: block }
+.bar { display: block; width: calc(100% + 24px); margin: 8px -12px 0 }
+.bar text { font: 14px var(--numbers); text-anchor: middle }
+.more { margin-top: 8px }
+.more button { flex: 1; padding: 0 4px }
 .new { animation: load .25s ease-out }
 @keyframes load { from { transform: translateX(60px); opacity: 0 } }
-.stepper { display: grid; grid-template-columns: 72px 1fr 72px; gap: 8px; align-items: end; margin-top: 8px }
-.stepper button { height: 72px; font-size: 40px; line-height: 1; background: var(--field); border: 0 }
-.stepper label { text-align: center; color: var(--quiet) }
-.stepper input { display: block; width: 100%; height: 72px; padding: 12px 0 0; text-align: center; font: 700 64px/1 var(--numbers); color: var(--ink); background: none; appearance: textfield; -moz-appearance: textfield }
-.stepper input::-webkit-inner-spin-button { display: none; -webkit-appearance: none }
-.dock { position: sticky; bottom: var(--nav); margin: 8px -16px 0; padding: 8px 16px; background: var(--floor) }
+#pick { margin: 8px 0 }
+#pick input { flex: 1; min-width: 0 }
+#discard { width: 100%; border: 0; color: var(--quiet) }
 
-/* Rest: the screen drains, then you go. */
-#resting { position: fixed; inset: 0 0 var(--nav); display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 24px 16px; background: #fff3b8; color: #1b232b; overflow: hidden }
-#drain { position: absolute; inset: 0; background: var(--go); transform-origin: bottom; transition: transform .25s linear }
-#resting > :not(#drain) { position: relative; width: 100%; max-width: 28rem; margin: 0 auto }
-#timer { font: 700 min(48vw, 200px)/.8 var(--numbers); margin: auto !important; padding-top: 48px; text-align: center }
-#resting select { background-color: #fff; color: #1b232b }
-#skip { background: #1b232b; color: #fff }
+/* Rest: a bar above the tabs that drains. */
+#rest-bar { position: fixed; z-index: 2; inset: auto 0 var(--nav); display: grid; grid-template-columns: 64px 1fr 64px 72px; gap: 8px; align-items: center; padding: 8px 16px; background: #fff3b8; color: #1b232b; overflow: hidden }
+#rest-bar::before { content: ''; position: absolute; inset: 0; background: var(--go); transform: scaleX(var(--left, 0)); transform-origin: left; transition: transform .25s linear }
+#rest-bar > * { position: relative; padding-inline: 0; border-color: #1b232b }
+#timer { font: 700 40px/1 var(--numbers); padding-top: 6px; text-align: center }
+body.resting { padding-bottom: calc(96px + var(--nav)) }
 
-#records li { grid-template-columns: 1fr auto }
-#finished { display: flex; flex-direction: column; padding-top: 24px; min-height: calc(100dvh - var(--nav) - env(safe-area-inset-top) - 40px) }
-#finish { margin-top: auto; flex: none }
 #finished .big { font-size: 64px }
+#done { margin-top: 24px }
+#save-routine input { flex: 1; min-width: 0 }
+#records li { grid-template-columns: 1fr auto }
 ul { list-style: none; padding: 0; margin: 16px 0 }
 li { display: grid; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); padding: 12px 0 }
 li b { font: 700 24px/1 var(--numbers) }
+.set { background: var(--done); border: 0; color: #fff; font: 700 24px/1 var(--numbers); padding-top: 4px }
 .sets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+#metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px }
+#metrics [aria-pressed=true] { background: var(--ink); color: var(--floor); border-color: var(--ink) }
 
 #month { flex: 1 }
 .step { width: 48px; padding: 0; font-size: 24px }
@@ -96,66 +110,48 @@ nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; 
 nav button { flex: 1; max-width: 10rem; border: 0; border-top: 4px solid transparent; border-radius: 0; color: var(--quiet) }
 nav [aria-current] { color: var(--ink); font-weight: 700; border-top-color: var(--ink) }
 nav button:focus-visible { outline-offset: -4px }
-@media (prefers-reduced-motion: reduce) { .new { animation: none } #drain { transition: none } }
+@media (prefers-reduced-motion: reduce) { .new { animation: none } #rest-bar::before { transition: none } }
 </style>
 </head>
 <body>
 <main id="log">
 <p id="status" class="unseen" role="status"></p>
 <section id="start">
-  <h1>What are you training?</h1>
-  <div id="splits"></div>
-  <h2>Just one exercise</h2>
+  <h1>Start a workout</h1>
+  <p><button id="empty" class="primary" type="button">Start empty workout</button></p>
+  <div id="routines"></div>
+</section>
+<section id="workout" hidden>
+  <div id="top">
+    <div class="row"><h1 id="workout-name"></h1><button id="finish" type="button">Finish</button></div>
+    <p id="totals" class="quiet"></p>
+  </div>
+  <div id="cards"></div>
+  <h2>Add exercise</h2>
   <select id="browse" aria-label="Browse exercises by type"></select>
   <form id="pick" class="row">
     <input id="name" aria-label="Exercise name" placeholder="Or type its name" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
-    <button>Start</button>
+    <button>Add</button>
   </form>
   <datalist id="names"></datalist>
-</section>
-<section id="lift" hidden>
-  <div class="row">
-    <button id="back" class="step" type="button" aria-label="Previous exercise">‹</button>
-    <button id="forward" class="step" type="button" aria-label="Next exercise">›</button>
-    <span id="place" class="quiet" style="flex: 1"></span>
-    <button id="close" type="button">Close</button>
-  </div>
-  <h1 id="exercise"></h1>
-  <p id="last" class="quiet"></p>
-  <div id="slots"></div>
-  <form id="form">
-    <div id="barbell">
-      <svg id="bar" viewBox="0 0 390 100" aria-hidden="true"></svg>
-      <p id="each-side" class="quiet"></p>
-    </div>
-    <div class="stepper">
-      <button type="button" data-for="weight" data-by="-2.5" aria-label="2.5 kg less">−</button>
-      <label>Weight (kg) <input id="weight" type="number" inputmode="decimal" min="0" step="any" required></label>
-      <button type="button" data-for="weight" data-by="2.5" aria-label="2.5 kg more">+</button>
-    </div>
-    <div class="stepper">
-      <button type="button" data-for="reps" data-by="-1" aria-label="One rep less">−</button>
-      <label>Reps <input id="reps" type="number" inputmode="numeric" min="1" step="1" required></label>
-      <button type="button" data-for="reps" data-by="1" aria-label="One rep more">+</button>
-    </div>
-    <div class="dock"><button class="primary">Log set</button></div>
-  </form>
-</section>
-<section id="resting" hidden>
-  <div id="drain"></div>
-  <div id="timer" role="timer"></div>
-  <div><p>Next</p><p id="next-up" class="big"></p></div>
-  <label>Rest time <select id="rest">
+  <label>Rest between sets <select id="rest">
     <option value="60">1:00</option><option value="90">1:30</option><option value="120" selected>2:00</option>
     <option value="180">3:00</option><option value="300">5:00</option>
   </select></label>
-  <button id="skip" class="primary" type="button">Skip rest</button>
+  <p><button id="discard" type="button">Discard workout</button></p>
 </section>
 <section id="finished" hidden>
   <h1 class="big" id="finished-name"></h1>
   <p id="finished-total"></p>
   <ul id="records"></ul>
-  <button id="finish" class="primary" type="button">Done</button>
+  <h2>Save as a routine</h2>
+  <p class="quiet">Keeps these exercises and set counts, so you can start them again. A routine with the same name is replaced.</p>
+  <form id="save-routine" class="row">
+    <input id="routine-name" aria-label="Routine name" placeholder="Routine name" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
+    <button>Save</button>
+  </form>
+  <p><button id="done" class="primary" type="button">Done</button></p>
+  <p><button id="resume" type="button" style="width: 100%">Back to workout</button></p>
 </section>
 </main>
 <main id="history" hidden>
@@ -184,13 +180,19 @@ nav button:focus-visible { outline-offset: -4px }
   <figure><figcaption>Days trained per week</figcaption><svg id="weeks" viewBox="0 0 340 120" role="img"></svg></figure>
   <select id="chart-exercise" aria-label="Exercise"></select>
   <h2 id="gain"></h2>
-  <figure><figcaption id="best-label"></figcaption><svg id="best" viewBox="0 0 340 140" role="img"></svg></figure>
-  <figure><figcaption id="total-label"></figcaption><svg id="total" viewBox="0 0 340 140" role="img"></svg></figure>
+  <figure><figcaption id="chart-label"></figcaption><svg id="chart" viewBox="0 0 340 140" role="img"></svg></figure>
+  <div id="metrics"></div>
   <details><summary>Show numbers</summary>
-    <table><thead><tr><th>Date</th><th id="best-head"></th><th id="total-head"></th></tr></thead><tbody id="numbers"></tbody></table>
+    <table><thead><tr><th>Date</th><th id="metric-head"></th></tr></thead><tbody id="numbers"></tbody></table>
   </details>
 </div>
 </main>
+<div id="rest-bar" hidden>
+  <button id="less" type="button" aria-label="15 seconds less rest">−15 s</button>
+  <div id="timer" role="timer"></div>
+  <button id="extra" type="button" aria-label="15 seconds more rest">+15 s</button>
+  <button id="skip" type="button">Skip</button>
+</div>
 <nav>
   <button type="button" data-view="log" aria-current="page">Log</button>
   <button type="button" data-view="history">Calendar</button>
@@ -198,17 +200,23 @@ nav button:focus-visible { outline-offset: -4px }
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { onDay, exercises, canonicalName, lastSession, progress, weeks, records, volume, plates, plan, nextStep, splits, isBarbell, merge } from './log.js?v=5'
+import { onDay, exercises, canonicalName, lastSession, progress, weeks, records, volume, plates, splits, isBarbell, newExercise, readBackup, merge } from './log.js?v=6'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
+const loadRoutines = () => JSON.parse(localStorage.getItem('routines') ?? '[]')
 const text = s => s.weight ? `${s.weight} kg × ${s.reps}` : `${s.reps} reps`
 const amount = (n, noun) => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
 const totals = sets => [amount(sets.length, 'set'), ...(volume(sets) ? [`${volume(sets).toLocaleString()} kg lifted`] : [])].join(', ')
+function make(tag, props, ...children) {
+  const el = Object.assign(document.createElement(tag), props)
+  el.append(...children)
+  return el
+}
 
-function save(sets) {
+function save(sets, key = 'sets') {
   try {
-    localStorage.setItem('sets', JSON.stringify(sets))
+    localStorage.setItem(key, JSON.stringify(sets))
     return true
   } catch {
     alert('Not saved: storage is full or blocked. Export a backup.')
@@ -216,46 +224,228 @@ function save(sets) {
   }
 }
 
-for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
-  for (const other of document.querySelectorAll('nav button')) {
-    $(other.dataset.view).hidden = other !== tab
-    other.removeAttribute('aria-current')
+const showTab = view => {
+  for (const tab of document.querySelectorAll('nav button')) {
+    $(tab.dataset.view).hidden = tab.dataset.view !== view
+    if (tab.dataset.view === view) tab.setAttribute('aria-current', 'page')
+    else tab.removeAttribute('aria-current')
   }
-  tab.setAttribute('aria-current', 'page')
   scrollTo(0, 0)
 }
+for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => showTab(tab.dataset.view)
 
-// The open workout and exercise are stored because iOS often closes web apps in the background.
-let workout = '', exercise = '', finished = ''
-function show(newWorkout, newExercise) {
-  [workout, exercise] = [newWorkout, newExercise]
-  localStorage.setItem('workout', workout)
-  localStorage.setItem('exercise', exercise)
-  prefill()
+// The open workout: { name, started, active, exercises: [{ exercise, low, high, rows: [{ weight, reps, at }] }] }.
+// It is stored on every change because iOS often closes web apps in the background.
+// A row has `at` once ticked, which is also when its set enters the log.
+let draft = JSON.parse(localStorage.getItem('draft') ?? 'null')
+let finishing = false
+const saveDraft = () => save(draft, 'draft')
+const ticked = () => draft.exercises.flatMap(e => e.rows.filter(r => r.at).map(r => ({ exercise: e.exercise, ...r })))
+
+function render() {
+  $('start').hidden = !!draft
+  $('workout').hidden = !draft || finishing
+  $('finished').hidden = !draft || !finishing
+  renderStart()
+  if (draft) renderWorkout()
+  renderCalendar()
+  renderProgress()
+}
+
+function begin(name, list) {
+  const sets = load()
+  draft = { name, started: Date.now(), active: 0, exercises: list.map(e => newExercise(sets, e, Date.now())) }
+  finishing = false
+  saveDraft()
   render()
   scrollTo(0, 0)
 }
-const steps = () => plan(workout, load(), Date.now())
 
-function prefill() {
+function renderStart() {
+  const card = ({ name, exercises: list }, plate, own) => make('div', { className: 'card routine' },
+    make('div', {}, make('b', { textContent: name }), make('p', { className: 'quiet', textContent: list.map(([e]) => e).join(', ') }),
+      ...(own ? [make('button', { className: 'remove', textContent: 'Delete routine', ariaLabel: `Delete routine ${name}`, onclick: () => {
+        if (confirm(`Delete the routine ${name}? Your logged sets stay.`) && save(loadRoutines().filter(r => r.name !== name), 'routines')) render()
+      } })] : [])),
+    make('button', { className: `start ${plate}`, textContent: 'Start', ariaLabel: `Start ${name}`, onclick: () => begin(name, list) }))
+  const own = loadRoutines()
+  $('routines').replaceChildren(
+    ...(own.length ? [make('h2', { textContent: 'Your routines' }), ...own.map(r => card(r, '', true))] : []),
+    ...Object.entries(splits).flatMap(([split, workouts]) => [make('h2', { textContent: split }),
+      ...Object.entries(workouts).map(([name, list], i) => card({ name, exercises: list }, `p${i}`))]))
+}
+$('empty').onclick = () => begin('Workout', [])
+
+function renderWorkout() {
   const sets = load()
-  const done = onDay(sets, Date.now()).filter(s => s.exercise === canonicalName(sets, exercise))
-  const last = lastSession(sets, exercise, Date.now())
-  const like = done.at(-1) ?? last[0]
-  $('weight').value = like?.weight ?? (isBarbell(exercise) ? 20 : '')
-  $('reps').value = like?.reps ?? steps().find(s => s.exercise === exercise)?.low ?? ''
+  $('workout-name').textContent = draft.name
+  renderTotals()
+  $('cards').replaceChildren(...draft.exercises.map((e, i) => exerciseCard(e, i, lastSession(sets, e.exercise, draft.started))))
+  const groups = Object.entries(exercises(sets))
+  $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
+  options($('browse'), 'Browse by type', groups)
+}
+function renderTotals() {
+  $('totals').textContent = `${Math.floor((Date.now() - draft.started) / 60000)} min, ${totals(ticked())}`
 }
 
-function render() {
-  const resting = Number(localStorage.getItem('restEnd')) > 0
-  $('finished').hidden = !finished
-  $('resting').hidden = !!finished || !resting
-  $('lift').hidden = !!finished || resting || !exercise
-  $('start').hidden = !!finished || resting || !!exercise
-  renderStart()
-  renderLift()
-  renderCalendar()
-  renderProgress()
+function exerciseCard(e, index, last) {
+  const card = make('div', { className: `card${index === draft.active ? ' active' : ''}` })
+  const table = make('div', { className: 'table' }, ...['Set', 'Last', 'kg', 'Reps', ''].map(t => make('span', { className: 'quiet', textContent: t })))
+  const tools = make('div', { className: 'tools' })
+  const open = () => e.rows.filter(r => !r.at)
+  const draw = () => drawBar(tools, e.exercise, (open()[0] ?? e.rows.at(-1))?.weight)
+  const activate = () => {
+    if (draft.active === index) return
+    draft.active = index
+    saveDraft()
+    for (const [i, other] of [...$('cards').children].entries()) other.classList.toggle('active', i === index)
+  }
+
+  e.rows.forEach((row, i) => {
+    const field = (key, label, min) => make('input', { type: 'number', inputMode: key === 'weight' ? 'decimal' : 'numeric', min, step: key === 'weight' ? 'any' : '1', required: true,
+      value: row[key] ?? '', ariaLabel: `${e.exercise} set ${i + 1} ${label}`, onfocus: activate, oninput: event => {
+        const input = event.target
+        if (row.at && !input.checkValidity()) return
+        const before = row[key]
+        row[key] = input.value === '' ? null : input.valueAsNumber
+        if (row.at) save(load().map(s => s.at === row.at ? { ...s, [key]: row[key] } : s))
+        // A new weight carries on to the sets after it that had the same one.
+        else if (key === 'weight') e.rows.slice(i + 1).forEach((r, n) => {
+          if (r.at || r.weight !== before) return
+          r.weight = row.weight
+          table.querySelectorAll('.entry')[i + 1 + n].querySelector('input').value = row.weight ?? ''
+        })
+        saveDraft()
+        renderTotals()
+        draw()
+      } })
+    const [weight, reps] = [field('weight', 'weight in kg', 0), field('reps', 'reps', 1)]
+    const before = last[i]
+    const tick = make('button', { type: 'button', className: 'tick', textContent: '✓', ariaLabel: `${e.exercise} set ${i + 1} done`, ariaPressed: String(!!row.at), onclick: () => {
+      if (row.at) {
+        if (!save(load().filter(s => s.at !== row.at))) return
+        delete row.at
+      } else {
+        if (!weight.reportValidity() || !reps.reportValidity()) return
+        const at = Date.now()
+        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at }])) return
+        row.at = at
+        charted = e.exercise
+        startRest()
+      }
+      // Move on to the next exercise that still has open sets.
+      const order = [...draft.exercises.keys()]
+      draft.active = open().length ? index : [...order.slice(index), ...order.slice(0, index)].find(n => draft.exercises[n].rows.some(r => !r.at)) ?? index
+      saveDraft()
+      render()
+      $('cards').children[index].querySelectorAll('.tick')[i].focus({ preventScroll: true })
+      if (draft.active !== index) $('cards').children[draft.active].scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    } })
+    table.append(make('div', { className: `entry${row.at ? ' ticked' : ''}` },
+      make('span', { className: 'quiet', textContent: i + 1 }),
+      before ? make('button', { type: 'button', className: 'previous', textContent: text(before), ariaLabel: `Use previous: ${text(before)}`, onclick: () => {
+        if (row.at) return
+        Object.assign(row, { weight: before.weight, reps: before.reps })
+        draft.active = index
+        saveDraft()
+        render()
+      } }) : make('span', { className: 'quiet', textContent: '–' }),
+      weight, reps, tick))
+  })
+
+  const change = by => () => {
+    for (const r of open()) r.weight = Math.max(0, (r.weight ?? 0) + by)
+    saveDraft()
+    renderWorkout()
+  }
+  tools.append(make('div', { className: 'plates' }), make('div', { className: 'row more' },
+    make('button', { type: 'button', textContent: '−2.5 kg', ariaLabel: `${e.exercise}: 2.5 kg less on open sets`, onclick: change(-2.5) }),
+    make('button', { type: 'button', textContent: '+2.5 kg', ariaLabel: `${e.exercise}: 2.5 kg more on open sets`, onclick: change(2.5) })))
+  draw()
+  card.append(
+    make('div', { className: 'row' },
+      make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, show progress`, onclick: () => { charted = e.exercise; renderProgress(); showTab('charts') } }),
+      make('button', { type: 'button', className: 'remove', textContent: 'Remove', ariaLabel: `Remove ${e.exercise}`, onclick: () => {
+        const done = e.rows.filter(r => r.at).map(r => r.at)
+        if (done.length && !confirm(`Remove ${e.exercise} and delete its ${amount(done.length, 'logged set')}?`)) return
+        if (!save(load().filter(s => !done.includes(s.at)))) return
+        draft.exercises.splice(index, 1)
+        draft.active = Math.max(0, Math.min(draft.active - (index < draft.active), draft.exercises.length - 1))
+        saveDraft()
+        render()
+      } })),
+    ...(e.low ? [make('p', { className: 'quiet', textContent: `Aim for ${e.low}–${e.high} reps` })] : []),
+    table, tools,
+    make('div', { className: 'row more' },
+      make('button', { type: 'button', textContent: '+ Add set', ariaLabel: `Add a set of ${e.exercise}`, onclick: () => {
+        const { weight = null, reps = null } = e.rows.at(-1) ?? {}
+        e.rows.push({ weight, reps })
+        draft.active = index
+        saveDraft()
+        renderWorkout()
+      } }),
+      ...(e.rows.length > 1 && !e.rows.at(-1).at ? [make('button', { type: 'button', textContent: 'Remove set', ariaLabel: `Remove the last set of ${e.exercise}`, onclick: () => {
+        e.rows.pop()
+        saveDraft()
+        renderWorkout()
+      } })] : [])))
+  return card
+}
+
+function addExercise(name) {
+  const sets = load()
+  draft.exercises.push(newExercise(sets, [canonicalName(sets, name), 3], draft.started))
+  draft.active = draft.exercises.length - 1
+  saveDraft()
+  renderWorkout()
+  $('cards').lastChild.scrollIntoView({ block: 'center' })
+}
+$('browse').onchange = () => { if ($('browse').value) addExercise($('browse').value) }
+$('pick').onsubmit = e => {
+  e.preventDefault()
+  document.activeElement.blur()
+  addExercise($('name').value)
+  $('name').value = ''
+}
+
+$('discard').onclick = () => {
+  const done = ticked().map(s => s.at)
+  if (!confirm(done.length ? `Discard this workout and delete its ${amount(done.length, 'logged set')}?` : 'Discard this workout?')) return
+  if (save(load().filter(s => !done.includes(s.at)))) close()
+}
+function close() {
+  draft = null
+  finishing = false
+  localStorage.removeItem('draft')
+  endRest()
+  render()
+  scrollTo(0, 0)
+}
+
+$('finish').onclick = () => {
+  const done = ticked()
+  if (!done.length) return $('discard').onclick()
+  finishing = true
+  endRest()
+  $('finished-name').textContent = `${draft.name} done`
+  $('finished-total').textContent = $('totals').textContent
+  const names = done.map(s => s.exercise)
+  $('records').replaceChildren(...records(load(), draft.started).filter(r => names.includes(r.exercise))
+    .map(r => make('li', {}, `New best: ${r.exercise}`, make('b', { textContent: `${r.best} ${r.unit}` }))))
+  $('routine-name').value = loadRoutines().some(r => r.name === draft.name) ? draft.name : ''
+  $('status').textContent = ''
+  render()
+  scrollTo(0, 0)
+}
+$('resume').onclick = () => { finishing = false; render(); scrollTo(0, 0) }
+$('done').onclick = close
+$('save-routine').onsubmit = e => {
+  e.preventDefault()
+  document.activeElement.blur()
+  const name = $('routine-name').value.trim()
+  const routine = { name, exercises: draft.exercises.map(x => [x.exercise, x.rows.length, ...(x.low ? [x.low, x.high] : [])]) }
+  if (save([...loadRoutines().filter(r => r.name !== name), routine], 'routines')) close()
 }
 
 // A logged set as a button that deletes it.
@@ -266,7 +456,11 @@ function setButton(s) {
   button.textContent = text(s)
   button.setAttribute('aria-label', `Delete ${s.exercise} ${text(s)}`)
   button.onclick = () => {
-    if (confirm(`Delete ${s.exercise} ${text(s)}?`) && save(load().filter(x => x.at !== s.at))) render()
+    if (confirm(`Delete ${s.exercise} ${text(s)}?`) && save(load().filter(x => x.at !== s.at))) {
+      for (const r of draft?.exercises.flatMap(e => e.rows) ?? []) if (r.at === s.at) delete r.at
+      if (draft) saveDraft()
+      render()
+    }
   }
   return button
 }
@@ -280,127 +474,26 @@ function options(select, first, groups) {
   }))
 }
 
-function renderStart() {
-  const sets = load()
-  $('splits').replaceChildren(...Object.entries(splits).flatMap(([split, workouts]) => {
-    const heading = document.createElement('h2')
-    heading.textContent = split
-    const bar = document.createElement('div')
-    bar.className = 'split'
-    bar.append(...Object.keys(workouts).map(name => {
-      const list = plan(name, sets, Date.now())
-      const done = list.filter(s => s.done >= s.target).length
-      const plate = document.createElement('button')
-      const title = document.createElement('b')
-      title.textContent = name
-      plate.append(title, done ? `${done} of ${list.length} done` : `${list.length} exercises`)
-      plate.onclick = () => show(name, (nextStep(list) ?? list[0]).exercise)
-      return plate
-    }))
-    return [heading, bar]
-  }))
-  const groups = Object.entries(exercises(sets))
-  $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
-  options($('browse'), 'Browse by type', groups)
-}
-$('browse').onchange = () => { if ($('browse').value) show('', $('browse').value) }
-$('pick').onsubmit = e => {
-  e.preventDefault()
-  document.activeElement.blur()
-  show('', canonicalName(load(), $('name').value))
-  $('name').value = ''
-}
-
-function renderLift() {
-  if (!exercise) return
-  const sets = load()
-  const list = steps()
-  const index = list.findIndex(s => s.exercise === exercise)
-  const step = list[index]
-  $('exercise').textContent = exercise
-  $('place').textContent = step ? `${workout}, ${index + 1} of ${list.length}` : ''
-  $('back').hidden = $('forward').hidden = !step
-  $('back').disabled = index === 0
-  $('forward').disabled = index === list.length - 1
-  $('back').onclick = () => show(workout, list[index - 1].exercise)
-  $('forward').onclick = () => show(workout, list[index + 1].exercise)
-  const last = lastSession(sets, exercise, Date.now())
-  $('last').textContent = [
-    step && `Aim for ${step.low}–${step.high} reps.`,
-    last.length ? `Last time: ${last.map(s => text(s).replaceAll(' ', '\u00a0')).join(', ')}` : 'First time logging this.',
-  ].filter(Boolean).join(' ')
-  const name = canonicalName(sets, exercise)
-  const done = onDay(sets, Date.now()).filter(s => s.exercise === name)
-  const empty = Array.from({ length: Math.max(0, (step?.target ?? done.length + 1) - done.length) }, (_, i) => {
-    const slot = document.createElement('span')
-    slot.textContent = `Set ${done.length + i + 1}`
-    return slot
-  })
-  $('slots').replaceChildren(...done.map(setButton), ...empty)
-  drawBar()
-}
-$('close').onclick = () => show('', '')
-
-for (const button of document.querySelectorAll('.stepper button')) button.onclick = () => {
-  const input = $(button.dataset.for)
-  input.value = Math.max(Number(input.min), (input.valueAsNumber || 0) + Number(button.dataset.by))
-  drawBar()
-}
-
-$('form').onsubmit = e => {
-  e.preventDefault()
-  const sets = load()
-  const before = nextStep(steps())
-  if (!save([...sets, { exercise: canonicalName(sets, exercise), weight: $('weight').valueAsNumber, reps: $('reps').valueAsNumber, at: Date.now() }])) return
-  document.activeElement.blur()
-  charted = canonicalName(sets, exercise)
-  const list = steps()
-  const step = list.find(s => s.exercise === exercise)
-  const next = nextStep(list, exercise)
-  if (before && !next) return finish()
-  startRest()
-  show(workout, step && next && step.done >= step.target ? next.exercise : exercise)
-}
-
-function finish() {
-  finished = workout
-  const sets = load()
-  const names = plan(workout, sets, Date.now()).map(s => s.exercise.toLowerCase())
-  $('finished-name').textContent = `${finished} done`
-  $('finished-total').textContent = totals(onDay(sets, Date.now()).filter(s => names.includes(s.exercise.toLowerCase())))
-  $('records').replaceChildren(...records(sets, Date.now()).map(r => {
-    const li = document.createElement('li')
-    const best = document.createElement('b')
-    best.textContent = `${r.best} ${r.unit}`
-    li.append(`New best: ${r.exercise}`, best)
-    return li
-  }))
-  show('', '')
-}
-$('finish').onclick = () => { finished = ''; render(); scrollTo(0, 0) }
-
 // Competition plate colours: [fill, text, height].
 const looks = {
   25: ['#c4262e', '#fff', 96], 20: ['#1f58b8', '#fff', 96], 15: ['#f7c600', '#1b232b', 96], 10: ['#1f7a45', '#fff', 96],
   5: ['#fff', '#1b232b', 60], 2.5: ['#2a3036', '#fff', 50], 1.25: ['#aab4bd', '#1b232b', 40],
 }
-let loaded = []
-function drawBar() {
-  const weight = $('weight').valueAsNumber
-  $('barbell').hidden = !isBarbell(exercise)
+function drawBar(tools, exercise, weight) {
+  const box = tools.querySelector('.plates')
+  if (!box || !isBarbell(exercise)) return
   const { on, left } = weight >= 20 && weight <= 600 ? plates(weight) : { on: [], left: 0 }
   const width = Math.min(30, 270 / on.length)
-  $('bar').innerHTML = '<path d="M0 46h70v8H0zM84 41h306v18H84z" fill="var(--steel)"/><rect x="70" y="33" width="14" height="34" rx="3" fill="var(--quiet)"/>' +
+  box.innerHTML = '<svg class="bar" viewBox="0 0 390 100" aria-hidden="true"><path d="M0 46h70v8H0zM84 41h306v18H84z" fill="var(--steel)"/><rect x="70" y="33" width="14" height="34" rx="3" fill="var(--quiet)"/>' +
     on.map((p, i) => {
       const [fill, ink, height] = looks[p]
       const x = 86 + i * width
-      return `<g class="${loaded[i] === p ? '' : 'new'}"><rect x="${x}" y="${50 - height / 2}" width="${width - 2}" height="${height}" rx="4" fill="${fill}" stroke="var(--steel)" stroke-width=".75"/><text x="${x + width / 2 - 1}" y="56" fill="${ink}">${p}</text></g>`
-    }).join('')
-  loaded = on
-  $('each-side').textContent = on.length ? `Each side: ${on.join(' + ')}${left ? ` (${left} kg short in total)` : ''}`
-    : weight === 20 ? 'Just the 20 kg bar' : weight < 20 ? 'Lighter than a 20 kg bar' : 'Enter a weight to see the plates for a 20 kg bar'
+      return `<g class="${box.loaded && box.loaded[i] !== p ? 'new' : ''}"><rect x="${x}" y="${50 - height / 2}" width="${width - 2}" height="${height}" rx="4" fill="${fill}" stroke="var(--steel)" stroke-width=".75"/><text x="${x + width / 2 - 1}" y="56" fill="${ink}">${p}</text></g>`
+    }).join('') + '</svg>'
+  box.loaded = on
+  box.append(make('span', { className: 'quiet', textContent: on.length ? `Each side: ${on.join(' + ')}${left ? ` (${left} kg short in total)` : ''}`
+    : weight === 20 ? 'Just the 20 kg bar' : weight < 20 ? 'Lighter than a 20 kg bar' : 'Enter a weight to see the plates for a 20 kg bar' }))
 }
-$('weight').oninput = drawBar
 
 // The end time is stored, so the countdown stays right after switching apps.
 // shortcut: iOS pauses web apps when locked, so no alert then; the screen is kept on during rest instead. Go native for lock-screen alerts.
@@ -422,6 +515,8 @@ async function keepAwake() {
 }
 function endRest() {
   localStorage.removeItem('restEnd')
+  $('rest-bar').hidden = true
+  document.body.classList.remove('resting')
   lock?.release()
 }
 function beep() {
@@ -432,33 +527,32 @@ function beep() {
   osc.stop(audio.currentTime + 0.5)
 }
 function tick() {
+  if (draft && !finishing) renderTotals()
   const end = Number(localStorage.getItem('restEnd'))
   if (!end) return
   const left = (end - Date.now()) / 1000
   if (left > 0) {
     const seconds = Math.ceil(left)
+    $('rest-bar').hidden = false
+    document.body.classList.add('resting')
     $('timer').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-    $('drain').style.transform = `scaleY(${Math.min(1, left / $('rest').value)})`
-    const step = steps().find(s => s.exercise === exercise)
-    $('next-up').textContent = step ? `${exercise}, set ${step.done + 1}` : exercise
+    $('rest-bar').style.setProperty('--left', Math.min(1, left / $('rest').value))
   } else {
     $('status').textContent = 'Rest done'
     beep()
     endRest()
-    render()
   }
 }
 setInterval(tick, 250)
-$('skip').onclick = () => { endRest(); render(); scrollTo(0, 0) }
-$('rest').value = localStorage.getItem('rest') ?? '120'
-let restTime = Number($('rest').value)
-$('rest').onchange = () => {
-  const change = $('rest').value - restTime
-  restTime = Number($('rest').value)
-  localStorage.setItem('rest', restTime)
-  localStorage.setItem('restEnd', Number(localStorage.getItem('restEnd')) + change * 1000)
+const adjustRest = by => () => {
+  localStorage.setItem('restEnd', Number(localStorage.getItem('restEnd')) + by * 1000)
   tick()
 }
+$('less').onclick = adjustRest(-15)
+$('extra').onclick = adjustRest(15)
+$('skip').onclick = endRest
+$('rest').value = localStorage.getItem('rest') ?? '120'
+$('rest').onchange = () => localStorage.setItem('rest', $('rest').value)
 
 let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 let picked
@@ -515,7 +609,7 @@ const moveMonth = by => {
 $('previous').onclick = () => moveMonth(-1)
 $('next').onclick = () => moveMonth(1)
 
-let charted
+let charted, metric = 'best'
 $('chart-exercise').onchange = () => { charted = $('chart-exercise').value; renderProgress() }
 function renderProgress() {
   const sets = load()
@@ -527,19 +621,20 @@ function renderProgress() {
   if (!names.includes(charted)) charted = sets.at(-1).exercise
   $('chart-exercise').replaceChildren(...names.map(e => new Option(e, e, false, e === charted)))
   const { weighted, points } = progress(sets, charted)
-  const [bestName, totalName, unit] = weighted ? ['Heaviest set', 'Volume', 'kg'] : ['Best set', 'Total reps', 'reps']
+  const metrics = weighted
+    ? [['best', 'Heaviest set', 'kg'], ['max', 'One-rep max', 'kg'], ['total', 'Volume', 'kg'], ['reps', 'Total reps', 'reps']]
+    : [['best', 'Best set', 'reps'], ['reps', 'Total reps', 'reps']]
+  const chosen = metrics.find(([key]) => key === metric) ?? metrics[0]
+  const [key, name, unit] = chosen
   const gain = Math.max(...points.map(p => p.best)) - points[0].best
   $('gain').textContent = points.length < 2 ? 'One session so far. Log another to see a trend.'
-    : gain > 0 ? `Up ${gain.toLocaleString()} ${unit} since your first session` : 'Your first session is still your best'
-  drawChart('best', bestName, unit, points)
-  drawChart('total', totalName, unit, points)
-  $('best-head').textContent = `${bestName} (${unit})`
-  $('total-head').textContent = `${totalName} (${unit})`
-  $('numbers').replaceChildren(...points.toReversed().map(p => {
-    const row = document.createElement('tr')
-    for (const value of [new Date(p.at).toLocaleDateString(), p.best.toLocaleString(), p.total.toLocaleString()]) row.insertCell().textContent = value
-    return row
-  }))
+    : gain > 0 ? `Up ${gain.toLocaleString()} ${weighted ? 'kg' : 'reps'} since your first session` : 'Your first session is still your best'
+  $('metrics').replaceChildren(...metrics.map(([k, label]) =>
+    make('button', { type: 'button', textContent: label, ariaPressed: String(k === key), onclick: () => { metric = k; renderProgress() } })))
+  drawChart(chosen[0] === 'max' ? ['max', 'Estimated one-rep max', 'kg'] : chosen, points)
+  $('metric-head').textContent = `${name} (${unit})`
+  $('numbers').replaceChildren(...points.toReversed().map(p =>
+    make('tr', {}, make('td', { textContent: new Date(p.at).toLocaleDateString() }), make('td', { textContent: p[key].toLocaleString() }))))
 }
 
 function drawWeeks(list) {
@@ -554,8 +649,8 @@ function drawWeeks(list) {
 }
 
 // Draws one line over time; touching it reads out the nearest session.
-function drawChart(key, name, unit, points) {
-  const svg = $(key)
+function drawChart([key, name, unit], points) {
+  const svg = $('chart')
   const [left, right, top, bottom] = [48, 330, 12, 112]
   const values = points.map(p => p[key])
   const [low, high] = [Math.min(...values), Math.max(...values)]
@@ -571,7 +666,7 @@ function drawChart(key, name, unit, points) {
   const show = p => {
     svg.lastChild.setAttribute('cx', x(p))
     svg.lastChild.setAttribute('cy', y(p))
-    $(`${key}-label`).textContent = `${name}: ${p[key].toLocaleString()} ${unit} on ${date(p.at)}`
+    $('chart-label').textContent = `${name}: ${p[key].toLocaleString()} ${unit} on ${date(p.at)}`
   }
   show(points.at(-1))
   svg.setAttribute('aria-label', `${name} over ${points.length} sessions, from ${values[0]} to ${values.at(-1)} ${unit}`)
@@ -582,7 +677,7 @@ function drawChart(key, name, unit, points) {
 }
 
 $('export').onclick = async () => {
-  const file = new File([JSON.stringify(load())], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
+  const file = new File([JSON.stringify({ sets: load(), routines: loadRoutines() })], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }) } catch (e) { if (e.name !== 'AbortError') alert(`Export failed: ${e.message}`) }
     return
@@ -595,7 +690,9 @@ $('export').onclick = async () => {
 $('import').onclick = () => $('file').click()
 $('file').onchange = async () => {
   try {
-    if (save(merge(load(), JSON.parse(await $('file').files[0].text())))) render()
+    const { sets, routines } = readBackup(JSON.parse(await $('file').files[0].text()))
+    const own = loadRoutines()
+    if (save(merge(load(), sets)) && save([...own, ...routines.filter(r => !own.some(o => o.name === r.name))], 'routines')) render()
   } catch (e) { alert(`Restore failed: ${e.message}`) }
   $('file').value = ''
 }
@@ -607,8 +704,7 @@ document.addEventListener('visibilitychange', () => {
 })
 navigator.storage?.persist?.()
 navigator.serviceWorker?.register('sw.js')
-if (onDay(load(), Date.now()).length) show(localStorage.getItem('workout') ?? '', localStorage.getItem('exercise') ?? '')
-else render()
+render()
 tick()
 </script>
 </body>

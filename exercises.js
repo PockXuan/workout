@@ -2,6 +2,10 @@
 export const barbell = ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Close-Grip Bench Press', 'Deadlift', 'Romanian Deadlift', 'Sumo Deadlift',
   'Barbell Row', 'Overhead Press', 'Upright Row', 'Barbell Curl', 'Squat', 'Front Squat', 'Hip Thrust', 'Power Clean', 'Clean and Jerk', 'Snatch', 'Thruster']
 
+// Start at 0 kg instead of blank; any added weight can still be entered.
+export const bodyweight = ['Push-Up', 'Pull-Up', 'Chin-Up', 'Chest Dip', 'Triceps Dip', 'Back Extension', 'Glute Bridge', 'Crunch', 'Sit-Up',
+  'Hanging Leg Raise', 'Lying Leg Raise', 'Russian Twist', 'Ab Wheel Rollout', 'Burpee']
+
 export const library = {
   Chest: ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Dumbbell Bench Press', 'Incline Dumbbell Press', 'Machine Chest Press', 'Dumbbell Fly', 'Cable Fly', 'Pec Deck', 'Chest Dip', 'Push-Up'],
   Back: ['Deadlift', 'Barbell Row', 'Dumbbell Row', 'T-Bar Row', 'Seated Cable Row', 'Machine Row', 'Lat Pulldown', 'Straight-Arm Pulldown', 'Pull-Up', 'Chin-Up', 'Assisted Pull-Up', 'Back Extension'],
@@ -14,7 +18,7 @@ export const library = {
   'Full body': ['Power Clean', 'Clean and Jerk', 'Snatch', 'Thruster', 'Kettlebell Swing', 'Burpee'],
 }
 
-// Splits and their workouts: [exercise, sets, fewest reps, most reps]. Workout names must be unique, because the chosen one is remembered by name.
+// Splits and their workouts: [exercise, sets, fewest reps, most reps]. 
 export const splits = {
   'Push pull legs': {
     Push: [['Bench Press', 3, 6, 10], ['Overhead Press', 3, 6, 10], ['Incline Dumbbell Press', 3, 8, 12], ['Lateral Raise', 3, 12, 15], ['Triceps Pushdown', 3, 10, 15]],

@@ -1,4 +1,4 @@
-import { barbell, library, splits } from './exercises.js?v=5'
+import { barbell, bodyweight, library, splits } from './exercises.js?v=6'
 export { splits }
 
 // A set is { exercise, weight, reps, at }, where `at` (ms timestamp) also identifies it.
@@ -34,23 +34,23 @@ export function progress(sets, name) {
     points: sessions.map(session => ({
       at: session[0].at,
       best: Math.max(...session.map(s => weighted ? s.weight : s.reps)),
-      total: session.reduce((sum, s) => sum + (weighted ? s.weight * s.reps : s.reps), 0),
+      total: volume(session),
+      reps: session.reduce((sum, s) => sum + s.reps, 0),
+      // Epley estimate; it gets less reliable above about ten reps.
+      max: Number(Math.max(...session.map(s => s.reps === 1 ? s.weight : s.weight * (1 + s.reps / 30))).toFixed(1)),
     })),
   }
 }
 
-// A split's workout with how many sets of each exercise are done on the day of `now`.
-export function plan(workout, sets, now) {
-  const exercises = Object.assign({}, ...Object.values(splits))[workout] ?? []
-  return exercises.map(([exercise, target, low, high]) => ({
-    exercise, target, low, high, done: onDay(sets, now).filter(s => same(s.exercise, exercise)).length,
-  }))
-}
-
-// The next unfinished exercise: the first one after `current`, else the first one anywhere.
-export function nextStep(steps, current) {
-  const from = steps.findIndex(s => s.exercise === current) + 1
-  return [...steps.slice(from), ...steps.slice(0, from)].find(s => s.done < s.target)
+// An exercise for the open workout, filled in from the last session. `item` is [exercise, sets, fewest reps, most reps].
+export function newExercise(sets, [exercise, count, low, high], now) {
+  const name = canonicalName(sets, exercise)
+  const last = lastSession(sets, name, now)
+  const blank = { weight: isBarbell(name) ? 20 : bodyweight.some(b => same(b, name)) ? 0 : null, reps: low ?? null }
+  return { exercise: name, low, high, rows: Array.from({ length: count }, (_, i) => {
+    const { weight, reps } = last[i] ?? last.at(-1) ?? blank
+    return { weight, reps }
+  }) }
 }
 
 export const volume = sets => sets.reduce((sum, s) => sum + s.weight * s.reps, 0)
@@ -88,6 +88,16 @@ export function plates(weight) {
 const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== '' &&
   Number.isFinite(s.weight) && s.weight >= 0 && Number.isInteger(s.reps) && s.reps > 0 &&
   Number.isFinite(new Date(s.at).getTime()) && typeof s.at === 'number'
+
+const validRoutine = r => r && typeof r.name === 'string' && r.name.trim() !== '' && Array.isArray(r.exercises) &&
+  r.exercises.every(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].trim() !== '' && e.slice(1).every(n => Number.isInteger(n) && n > 0 && n < 1000) && e.length > 1)
+
+// Backups made before routines existed are a plain list of sets.
+export function readBackup(data) {
+  const { sets, routines } = Array.isArray(data) ? { sets: data, routines: [] } : data ?? {}
+  if (!Array.isArray(routines) || !routines.every(validRoutine)) throw new Error('This file is not a workout backup.')
+  return { sets: merge([], sets), routines }
+}
 
 // Restoring a backup adds what is missing and never removes a logged set.
 export function merge(sets, backup) {

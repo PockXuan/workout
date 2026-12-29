@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { onDay, exercises, canonicalName, lastSession, progress, plates, plan, nextStep, weeks, records, volume, isBarbell, merge } from './log.js'
-import { barbell, library, splits } from './exercises.js'
+import { onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, readBackup, weeks, records, volume, isBarbell, merge } from './log.js'
+import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
 const set = (exercise, weight, t) => ({ exercise, weight, reps: 5, at: t })
@@ -15,9 +15,9 @@ test('last session is the latest earlier day for that exercise', () => {
 test('onDay only holds that day', () => assert.equal(onDay(sets, at(5, 10)).length, 1))
 test('progress gives the best and total of each session', () => {
   assert.deepEqual(progress(sets, 'squat'), { weighted: true, points: [
-    { at: at(1, 9), best: 80, total: 400 }, { at: at(3, 9), best: 95, total: 925 }, { at: at(5, 9), best: 100, total: 500 }] })
+    { at: at(1, 9), best: 80, total: 400, reps: 5, max: 93.3 }, { at: at(3, 9), best: 95, total: 925, reps: 10, max: 110.8 }, { at: at(5, 9), best: 100, total: 500, reps: 5, max: 116.7 }] })
   assert.deepEqual(progress([set('Push-Up', 0, 1), set('Push-Up', 0, 2)], 'Push-Up'),
-    { weighted: false, points: [{ at: 1, best: 5, total: 10 }] })
+    { weighted: false, points: [{ at: 1, best: 5, total: 0, reps: 10, max: 0 }] })
   assert.deepEqual(progress([], 'Squat').points, [])
 })
 test('names reuse the existing spelling', () => {
@@ -39,24 +39,6 @@ test('plates fill each side of a 20 kg bar', () => {
   assert.ok(isBarbell('squat ') && !isBarbell('Leg Press'))
   assert.deepEqual(barbell.filter(b => !Object.values(library).flat().includes(b)), [])
 })
-test('plan counts sets done that day', () => {
-  assert.deepEqual(plan('Legs', sets, at(3, 12))[0], { exercise: 'Squat', target: 3, low: 6, high: 10, done: 2 })
-  assert.equal(plan('Legs', sets, at(4, 12))[0].done, 0)
-  assert.deepEqual(plan('', sets, at(3, 12)), [])
-})
-test('every planned exercise is in the library and workout names are unique', () => {
-  const known = Object.values(library).flat()
-  const workouts = Object.values(splits).flatMap(Object.entries)
-  assert.deepEqual(workouts.flatMap(([, list]) => list.map(([e]) => e)).filter(e => !known.includes(e)), [])
-  assert.equal(new Set(workouts.map(([name]) => name)).size, workouts.length)
-})
-test('nextStep moves forward, wraps to skipped exercises, then ends', () => {
-  const steps = [1, 0, 3].map((done, i) => ({ exercise: 'abc'[i], target: 3, done }))
-  assert.equal(nextStep(steps).exercise, 'a')
-  assert.equal(nextStep(steps, 'a').exercise, 'b')
-  assert.equal(nextStep(steps, 'c').exercise, 'a')
-  assert.equal(nextStep([{ exercise: 'a', target: 3, done: 3 }], 'a'), undefined)
-})
 test('weeks count distinct days, starting on Monday', () => {
   // 1 January 2026 is a Thursday, so 1, 3 and 4 January share a week and 5 January starts the next.
   assert.deepEqual(weeks(sets, at(5, 10)).slice(-2), [{ start: at(-2, 0), days: 3 }, { start: at(5, 0), days: 1 }])
@@ -65,6 +47,22 @@ test('records need an earlier session to beat', () => {
   assert.deepEqual(records(sets, at(5, 10)), [{ exercise: 'Squat', best: 100, unit: 'kg' }])
   assert.deepEqual(records(sets, at(4, 10)), [])
   assert.equal(volume(sets.slice(0, 2)), 850)
+})
+test('a new exercise copies the last session, then falls back to sensible defaults', () => {
+  assert.deepEqual(newExercise(sets, ['squat', 3, 6, 10], at(5, 8)).rows, [{ weight: 90, reps: 5 }, { weight: 95, reps: 5 }, { weight: 95, reps: 5 }])
+  assert.deepEqual(newExercise([], ['Deadlift', 1, 4, 6], 0), { exercise: 'Deadlift', low: 4, high: 6, rows: [{ weight: 20, reps: 4 }] })
+  assert.deepEqual(newExercise([], ['Push-Up', 1], 0).rows, [{ weight: 0, reps: null }])
+  assert.deepEqual(newExercise([], ['Leg Press', 1], 0).rows, [{ weight: null, reps: null }])
+})
+test('every listed exercise is in the library', () => {
+  const planned = Object.values(splits).flatMap(Object.values).flat().map(([e]) => e)
+  assert.deepEqual([...planned, ...bodyweight].filter(e => !Object.values(library).flat().includes(e)), [])
+})
+test('backups read both formats and reject bad routines', () => {
+  const routines = [{ name: 'Mine', exercises: [['Squat', 3], ['Bench', 2, 6, 10]] }]
+  assert.deepEqual(readBackup(sets), { sets, routines: [] })
+  assert.deepEqual(readBackup({ sets, routines }), { sets, routines })
+  for (const bad of [null, {}, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }]) assert.throws(() => readBackup(bad))
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)
