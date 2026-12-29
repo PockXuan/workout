@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { onDay, exercises, canonicalName, lastSession, progress, plates, plan, isBarbell, merge } from './log.js'
+import { onDay, exercises, canonicalName, lastSession, progress, plates, plan, nextStep, weeks, records, volume, isBarbell, merge } from './log.js'
 import { barbell, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -49,6 +49,22 @@ test('every planned exercise is in the library and workout names are unique', ()
   const workouts = Object.values(splits).flatMap(Object.entries)
   assert.deepEqual(workouts.flatMap(([, list]) => list.map(([e]) => e)).filter(e => !known.includes(e)), [])
   assert.equal(new Set(workouts.map(([name]) => name)).size, workouts.length)
+})
+test('nextStep moves forward, wraps to skipped exercises, then ends', () => {
+  const steps = [1, 0, 3].map((done, i) => ({ exercise: 'abc'[i], target: 3, done }))
+  assert.equal(nextStep(steps).exercise, 'a')
+  assert.equal(nextStep(steps, 'a').exercise, 'b')
+  assert.equal(nextStep(steps, 'c').exercise, 'a')
+  assert.equal(nextStep([{ exercise: 'a', target: 3, done: 3 }], 'a'), undefined)
+})
+test('weeks count distinct days, starting on Monday', () => {
+  // 1 January 2026 is a Thursday, so 1, 3 and 4 January share a week and 5 January starts the next.
+  assert.deepEqual(weeks(sets, at(5, 10)).slice(-2), [{ start: at(-2, 0), days: 3 }, { start: at(5, 0), days: 1 }])
+})
+test('records need an earlier session to beat', () => {
+  assert.deepEqual(records(sets, at(5, 10)), [{ exercise: 'Squat', best: 100, unit: 'kg' }])
+  assert.deepEqual(records(sets, at(4, 10)), [])
+  assert.equal(volume(sets.slice(0, 2)), 850)
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

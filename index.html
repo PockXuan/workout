@@ -10,122 +10,164 @@
 <title>Workout</title>
 <style>
 :root { color-scheme: light dark; --floor: #e9edf0; --field: #fff; --ink: #1b232b; --quiet: #56616c; --line: #c3cbd2;
-  --go: #f7c600; --done: #1f58b8; --trace: #1f58b8; --steel: #8a96a1; --numbers: 'DIN Condensed', 'Avenir Next Condensed', system-ui, sans-serif }
+  --go: #f7c600; --done: #1f58b8; --trace: #1f58b8; --steel: #8a96a1; --numbers: 'DIN Condensed', 'Avenir Next Condensed', system-ui, sans-serif; --nav: calc(60px + env(safe-area-inset-bottom)) }
 @media (prefers-color-scheme: dark) { :root { --floor: #232b33; --field: #303a44; --ink: #f0f3f5; --quiet: #a9b4be; --line: #4a5661; --done: #3a70d0; --trace: #8db8ff } }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body { font: 17px/1.4 -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--floor); max-width: 30rem; margin: auto;
-  padding: calc(1rem + env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom)) }
-h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-h2 { font-size: 1.25rem; margin: 1.25rem 0 .25rem }
-p { margin: .5rem 0 }
-input, select, button { font: inherit; color: inherit; min-height: 48px; border: 0; border-radius: 6px; padding: 0 .75rem; background: var(--field) }
-select { appearance: none; -webkit-appearance: none; padding-right: 2rem; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237c8894' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right .75rem center }
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + var(--nav)) }
+h1, h2, .big { font: 700 40px/1 var(--numbers); margin: 0; overflow-wrap: anywhere }
+h2 { font-size: 24px; margin: 24px 0 8px }
+p { margin: 8px 0 }
+input, select, button { font: inherit; color: inherit; min-height: 48px; border: 0; border-radius: 8px; padding: 0 12px; background: var(--field); touch-action: manipulation }
+select { width: 100%; appearance: none; -webkit-appearance: none; padding-right: 32px; background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237c8894' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center }
 ::placeholder { color: var(--quiet); opacity: 1 }
 button { background: none; border: 1.5px solid var(--line) }
+button:active { opacity: .7 }
 :focus-visible { outline: 3px solid var(--trace); outline-offset: 2px }
-.row { display: flex; gap: .5rem; align-items: center }
+.row { display: flex; gap: 8px; align-items: center }
 .quiet { color: var(--quiet) }
+.unseen { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+.primary { width: 100%; min-height: 64px; border: 0; background: var(--go); color: #1b232b; font: 700 24px/1 -apple-system, system-ui, sans-serif }
 
-#workout { width: 100%; margin-bottom: .5rem }
-#plan { position: relative; display: flex; gap: .5rem; overflow-x: auto; margin: 0 -1rem .5rem; padding: 0 1rem; scrollbar-width: none }
-#plan:empty { display: none }
-#plan button { flex: none }
-#plan [aria-pressed=true] { border-color: var(--ink); font-weight: 700 }
-#plan .done { background: var(--done); color: #fff }
-#target { margin-bottom: 0 }
-#exercise { flex: 1; min-width: 0; font-size: 1.35rem; font-weight: 700; min-height: 56px }
-#browse { width: 6.75rem; min-height: 56px }
-#last { min-height: 1.4em; margin-top: .25rem }
-#bar { display: block; width: calc(100% + 2rem); margin: 0 -1rem }
+/* Start: each split is a bar, its workouts are the plates. */
+.split { position: relative; display: flex; gap: 4px; margin: 0 -16px; padding: 0 24px 0 40px }
+.split::before { content: ''; position: absolute; inset: 50% 0 auto; height: 16px; margin-top: -8px; background: var(--steel) }
+.split button { position: relative; flex: 1; min-width: 0; min-height: 112px; padding: 8px 12px; border: 0; color: #fff; text-align: left }
+.split button:nth-child(1) { background: #c4262e }
+.split button:nth-child(2) { background: #1f58b8 }
+.split button:nth-child(3) { background: #1f7a45 }
+.split b { display: block; font: 700 24px/1 var(--numbers) }
+.split button:first-child:nth-last-child(3) b, .split button:first-child:nth-last-child(3) ~ button b { font-size: 40px }
+#pick { margin-top: 8px }
+#pick input { flex: 1; min-width: 0 }
+
+/* Lift */
+#exercise { margin: 16px 0 8px }
+#slots { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 }
+#slots > * { flex: 1 0 calc(33% - 8px); display: grid; place-content: center; min-height: 48px; border: 1.5px dashed var(--line); border-radius: 8px; color: var(--quiet) }
+.set { background: var(--done); border: 0 !important; color: #fff !important; font: 700 24px/1 var(--numbers); padding-top: 4px }
+#bar { display: block; width: calc(100% + 32px); margin: 0 -16px }
 #bar text { font: 14px var(--numbers); text-anchor: middle }
-#each-side { margin: 0 0 .5rem }
+#each-side { margin: 0 }
 .new { animation: load .25s ease-out }
 @keyframes load { from { transform: translateX(60px); opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { .new { animation: none } }
-.lift { display: grid; grid-template-columns: 3fr auto 2fr; gap: .5rem; align-items: end; margin-bottom: .75rem }
-.lift label { color: var(--quiet); font-size: .95rem }
-.lift span { font: 2.5rem/80px var(--numbers) }
-.lift input { display: block; width: 100%; height: 80px; padding: 1.1rem 0 0; text-align: center; font: 4rem/1 var(--numbers); color: var(--ink); appearance: textfield; -moz-appearance: textfield }
-.lift input::-webkit-inner-spin-button { display: none; -webkit-appearance: none }
-.primary { width: 100%; min-height: 64px; border: 0; background: var(--go); color: #1b232b; font-size: 1.25rem; font-weight: 700 }
-.primary:active { transform: translateY(2px) }
-.rest { justify-content: space-between; min-height: 72px; margin-top: .5rem }
-#timer { font: 3.5rem/1 var(--numbers); padding-top: .5rem }
-#timer:empty { display: none }
+.stepper { display: grid; grid-template-columns: 72px 1fr 72px; gap: 8px; align-items: end; margin-top: 8px }
+.stepper button { height: 72px; font-size: 40px; line-height: 1; background: var(--field); border: 0 }
+.stepper label { text-align: center; color: var(--quiet) }
+.stepper input { display: block; width: 100%; height: 72px; padding: 12px 0 0; text-align: center; font: 700 64px/1 var(--numbers); color: var(--ink); background: none; appearance: textfield; -moz-appearance: textfield }
+.stepper input::-webkit-inner-spin-button { display: none; -webkit-appearance: none }
+.dock { position: sticky; bottom: var(--nav); margin: 8px -16px 0; padding: 8px 16px; background: var(--floor) }
 
-ul { list-style: none; padding: 0; margin: 0 }
-li { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; align-items: center; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
-li b, td { font: 1.5rem/1 var(--numbers); padding-top: .25rem }
-li button { border: 0; color: var(--quiet); padding-right: 0 }
+/* Rest: the screen drains, then you go. */
+#resting { position: fixed; inset: 0 0 var(--nav); display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 24px 16px; background: #fff3b8; color: #1b232b; overflow: hidden }
+#drain { position: absolute; inset: 0; background: var(--go); transform-origin: bottom; transition: transform .25s linear }
+#resting > :not(#drain) { position: relative; width: 100%; max-width: 28rem; margin: 0 auto }
+#timer { font: 700 min(48vw, 200px)/.8 var(--numbers); margin: auto !important; padding-top: 48px; text-align: center }
+#resting select { background-color: #fff; color: #1b232b }
+#skip { background: #1b232b; color: #fff }
 
-#month { flex: 1; font-size: 1.5rem; font-weight: 700 }
-.step { width: 48px; padding: 0; font-size: 1.5rem }
-#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; margin: 1rem 0 }
-#calendar button { width: 46px; min-height: 46px; padding: 0; border: 0; border-radius: 50%; font-variant-numeric: tabular-nums }
+#records li { grid-template-columns: 1fr auto }
+#finished { display: flex; flex-direction: column; padding-top: 24px; min-height: calc(100dvh - var(--nav) - env(safe-area-inset-top) - 40px) }
+#finish { margin-top: auto; flex: none }
+#finished .big { font-size: 64px }
+ul { list-style: none; padding: 0; margin: 16px 0 }
+li { display: grid; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); padding: 12px 0 }
+li b { font: 700 24px/1 var(--numbers) }
+.sets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+
+#month { flex: 1 }
+.step { width: 48px; padding: 0; font-size: 24px }
+#calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; justify-items: center; margin: 16px 0 }
+#calendar button { width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; font-variant-numeric: tabular-nums }
 #calendar .done { background: var(--done); color: #fff; font-weight: 700 }
 #calendar [aria-pressed=true] { box-shadow: 0 0 0 2px var(--floor), 0 0 0 4.5px var(--ink) }
 #calendar [aria-current] { text-decoration: underline; text-underline-offset: 4px; font-weight: 700 }
-#picked { font-weight: 700; margin-top: 1.25rem }
 
-#chart-exercise { width: 100%; min-height: 56px; font-size: 1.35rem; font-weight: 700 }
-figure { margin: 1.5rem 0 }
-figure svg { display: block; width: 100%; margin-top: .5rem; touch-action: pan-y }
+figure { margin: 24px 0 }
+figure svg { display: block; width: 100%; margin-top: 8px; touch-action: pan-y }
 figure text { font-size: 12px; fill: var(--quiet) }
 table { width: 100%; border-collapse: collapse }
-th { font-size: .95rem; color: var(--quiet); font-weight: 400 }
+th { color: var(--quiet); font-weight: 400 }
 th, td { text-align: left; border-bottom: 1px solid var(--line); height: 44px }
 summary { min-height: 48px; line-height: 48px }
 
-nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--field); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom) }
-nav button { flex: 1; max-width: 10rem; min-height: 60px; border: 0; border-top: 4px solid transparent; border-radius: 0; color: var(--quiet) }
+nav { position: fixed; inset: auto 0 0; display: flex; justify-content: center; background: var(--field); border-top: 1px solid var(--line); height: var(--nav); padding-bottom: env(safe-area-inset-bottom) }
+nav button { flex: 1; max-width: 10rem; border: 0; border-top: 4px solid transparent; border-radius: 0; color: var(--quiet) }
 nav [aria-current] { color: var(--ink); font-weight: 700; border-top-color: var(--ink) }
 nav button:focus-visible { outline-offset: -4px }
+@media (prefers-reduced-motion: reduce) { .new { animation: none } #drain { transition: none } }
 </style>
 </head>
 <body>
-<h1>Workout</h1>
 <main id="log">
-<select id="workout" aria-label="Workout"></select>
-<div id="plan"></div>
-<form id="form">
-  <div class="row">
-    <input id="exercise" aria-label="Exercise" placeholder="Exercise" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
-    <select id="browse" aria-label="Browse exercises by type"></select>
-  </div>
+<p id="status" class="unseen" role="status"></p>
+<section id="start">
+  <h1>What are you training?</h1>
+  <div id="splits"></div>
+  <h2>Just one exercise</h2>
+  <select id="browse" aria-label="Browse exercises by type"></select>
+  <form id="pick" class="row">
+    <input id="name" aria-label="Exercise name" placeholder="Or type its name" list="names" required pattern=".*\S.*" autocomplete="off" autocapitalize="sentences">
+    <button>Start</button>
+  </form>
   <datalist id="names"></datalist>
-  <p id="target" hidden></p>
-  <p id="last" class="quiet" aria-live="polite"></p>
-  <div id="barbell">
-    <svg id="bar" viewBox="0 0 390 130" aria-hidden="true"></svg>
-    <p id="each-side" class="quiet"></p>
+</section>
+<section id="lift" hidden>
+  <div class="row">
+    <button id="back" class="step" type="button" aria-label="Previous exercise">‹</button>
+    <button id="forward" class="step" type="button" aria-label="Next exercise">›</button>
+    <span id="place" class="quiet" style="flex: 1"></span>
+    <button id="close" type="button">Close</button>
   </div>
-  <div class="lift">
-    <label>Weight (kg) <input id="weight" type="number" inputmode="decimal" min="0" step="any" required></label>
-    <span aria-hidden="true">×</span>
-    <label>Reps <input id="reps" type="number" inputmode="numeric" min="1" step="1" required></label>
-  </div>
-  <button class="primary">Log set</button>
-</form>
-<div class="row rest">
+  <h1 id="exercise"></h1>
+  <p id="last" class="quiet"></p>
+  <div id="slots"></div>
+  <form id="form">
+    <div id="barbell">
+      <svg id="bar" viewBox="0 0 390 100" aria-hidden="true"></svg>
+      <p id="each-side" class="quiet"></p>
+    </div>
+    <div class="stepper">
+      <button type="button" data-for="weight" data-by="-2.5" aria-label="2.5 kg less">−</button>
+      <label>Weight (kg) <input id="weight" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <button type="button" data-for="weight" data-by="2.5" aria-label="2.5 kg more">+</button>
+    </div>
+    <div class="stepper">
+      <button type="button" data-for="reps" data-by="-1" aria-label="One rep less">−</button>
+      <label>Reps <input id="reps" type="number" inputmode="numeric" min="1" step="1" required></label>
+      <button type="button" data-for="reps" data-by="1" aria-label="One rep more">+</button>
+    </div>
+    <div class="dock"><button class="primary">Log set</button></div>
+  </form>
+</section>
+<section id="resting" hidden>
+  <div id="drain"></div>
   <div id="timer" role="timer"></div>
-  <button id="skip" type="button" hidden>Skip rest</button>
-  <label>Rest <select id="rest">
+  <div><p>Next</p><p id="next-up" class="big"></p></div>
+  <label>Rest time <select id="rest">
     <option value="60">1:00</option><option value="90">1:30</option><option value="120" selected>2:00</option>
     <option value="180">3:00</option><option value="300">5:00</option>
   </select></label>
-</div>
-<h2>Today</h2>
-<ul id="today"></ul>
+  <button id="skip" class="primary" type="button">Skip rest</button>
+</section>
+<section id="finished" hidden>
+  <h1 class="big" id="finished-name"></h1>
+  <p id="finished-total"></p>
+  <ul id="records"></ul>
+  <button id="finish" class="primary" type="button">Done</button>
+</section>
 </main>
 <main id="history" hidden>
 <div class="row">
-  <div id="month" aria-live="polite"></div>
+  <h1 id="month" aria-live="polite"></h1>
   <button id="previous" class="step" type="button" aria-label="Previous month">‹</button>
   <button id="next" class="step" type="button" aria-label="Next month">›</button>
 </div>
+<p id="month-total" class="quiet"></p>
 <div id="calendar"></div>
-<p id="picked" aria-live="polite"></p>
+<h2 id="picked" aria-live="polite"></h2>
+<p id="delete-hint" class="quiet">Tap a set to delete it.</p>
 <ul id="picked-sets"></ul>
 <h2>Backup</h2>
 <p class="quiet">Your log is stored only on this phone.</p>
@@ -138,7 +180,10 @@ nav button:focus-visible { outline-offset: -4px }
 <main id="charts" hidden>
 <p id="no-progress">Log a set to see your progress.</p>
 <div id="progress">
+  <h1>Progress</h1>
+  <figure><figcaption>Days trained per week</figcaption><svg id="weeks" viewBox="0 0 340 120" role="img"></svg></figure>
   <select id="chart-exercise" aria-label="Exercise"></select>
+  <h2 id="gain"></h2>
   <figure><figcaption id="best-label"></figcaption><svg id="best" viewBox="0 0 340 140" role="img"></svg></figure>
   <figure><figcaption id="total-label"></figcaption><svg id="total" viewBox="0 0 340 140" role="img"></svg></figure>
   <details><summary>Show numbers</summary>
@@ -153,44 +198,13 @@ nav button:focus-visible { outline-offset: -4px }
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { onDay, exercises, canonicalName, lastSession, progress, plates, plan, splits, isBarbell, merge } from './log.js?v=4'
+import { onDay, exercises, canonicalName, lastSession, progress, weeks, records, volume, plates, plan, nextStep, splits, isBarbell, merge } from './log.js?v=5'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
 const text = s => s.weight ? `${s.weight} kg × ${s.reps}` : `${s.reps} reps`
-
-for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
-  for (const other of document.querySelectorAll('nav button')) {
-    $(other.dataset.view).hidden = other !== tab
-    other.toggleAttribute('aria-current', other === tab)
-  }
-  tab.setAttribute('aria-current', 'page')
-  scrollTo(0, 0)
-}
-
-// Competition plate colours: [fill, text, height].
-const looks = {
-  25: ['#c4262e', '#fff', 124], 20: ['#1f58b8', '#fff', 124], 15: ['#f7c600', '#1b232b', 124], 10: ['#1f7a45', '#fff', 124],
-  5: ['#fff', '#1b232b', 76], 2.5: ['#2a3036', '#fff', 62], 1.25: ['#aab4bd', '#1b232b', 50],
-}
-let loaded = []
-function drawBar() {
-  const weight = $('weight').valueAsNumber
-  const name = $('exercise').value
-  $('barbell').hidden = name.trim() !== '' && !isBarbell(name)
-  const { on, left } = weight >= 20 && weight <= 600 ? plates(weight) : { on: [], left: 0 }
-  const width = Math.min(30, 270 / on.length)
-  $('bar').innerHTML = '<path d="M0 61h70v8H0zM84 56h296v18H84z" fill="var(--steel)"/><rect x="70" y="48" width="14" height="34" rx="3" fill="var(--quiet)"/>' +
-    on.map((p, i) => {
-      const [fill, ink, height] = looks[p]
-      const x = 86 + i * width
-      return `<g class="${loaded[i] === p ? '' : 'new'}"><rect x="${x}" y="${65 - height / 2}" width="${width - 2}" height="${height}" rx="4" fill="${fill}" stroke="var(--steel)" stroke-width=".75"/><text x="${x + width / 2 - 1}" y="71" fill="${ink}">${p}</text></g>`
-    }).join('')
-  loaded = on
-  $('each-side').textContent = on.length ? `Each side: ${on.join(' + ')}${left ? ` (${left} kg short in total)` : ''}`
-    : weight === 20 ? 'Just the 20 kg bar' : weight < 20 ? 'Lighter than a 20 kg bar' : 'Enter a weight to see the plates for a 20 kg bar'
-}
-$('weight').oninput = drawBar
+const amount = (n, noun) => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
+const totals = sets => [amount(sets.length, 'set'), ...(volume(sets) ? [`${volume(sets).toLocaleString()} kg lifted`] : [])].join(', ')
 
 function save(sets) {
   try {
@@ -202,36 +216,248 @@ function save(sets) {
   }
 }
 
-function render() {
+for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => {
+  for (const other of document.querySelectorAll('nav button')) {
+    $(other.dataset.view).hidden = other !== tab
+    other.removeAttribute('aria-current')
+  }
+  tab.setAttribute('aria-current', 'page')
+  scrollTo(0, 0)
+}
+
+// The open workout and exercise are stored because iOS often closes web apps in the background.
+let workout = '', exercise = '', finished = ''
+function show(newWorkout, newExercise) {
+  [workout, exercise] = [newWorkout, newExercise]
+  localStorage.setItem('workout', workout)
+  localStorage.setItem('exercise', exercise)
+  prefill()
+  render()
+  scrollTo(0, 0)
+}
+const steps = () => plan(workout, load(), Date.now())
+
+function prefill() {
   const sets = load()
-  const groups = Object.entries(exercises(sets))
-  $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
-  $('browse').replaceChildren(new Option('Browse', ''), ...groups.map(([type, names]) => {
-    const group = document.createElement('optgroup')
-    group.label = type
-    group.append(...names.map(e => new Option(e, e)))
-    return group
-  }))
-  const list = onDay(sets, Date.now()).reverse().map(item)
-  $('today').replaceChildren(...(list.length ? list : ['No sets yet.']))
-  renderLast()
-  renderPlan()
+  const done = onDay(sets, Date.now()).filter(s => s.exercise === canonicalName(sets, exercise))
+  const last = lastSession(sets, exercise, Date.now())
+  const like = done.at(-1) ?? last[0]
+  $('weight').value = like?.weight ?? (isBarbell(exercise) ? 20 : '')
+  $('reps').value = like?.reps ?? steps().find(s => s.exercise === exercise)?.low ?? ''
+}
+
+function render() {
+  const resting = Number(localStorage.getItem('restEnd')) > 0
+  $('finished').hidden = !finished
+  $('resting').hidden = !!finished || !resting
+  $('lift').hidden = !!finished || resting || !exercise
+  $('start').hidden = !!finished || resting || !!exercise
+  renderStart()
+  renderLift()
   renderCalendar()
   renderProgress()
 }
 
-function item(s) {
-  const li = document.createElement('li')
-  const del = document.createElement('button')
-  del.textContent = 'Delete'
-  del.setAttribute('aria-label', `Delete ${s.exercise} ${text(s)}`)
-  del.onclick = () => {
+// A logged set as a button that deletes it.
+function setButton(s) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'set'
+  button.textContent = text(s)
+  button.setAttribute('aria-label', `Delete ${s.exercise} ${text(s)}`)
+  button.onclick = () => {
     if (confirm(`Delete ${s.exercise} ${text(s)}?`) && save(load().filter(x => x.at !== s.at))) render()
   }
-  const lift = document.createElement('b')
-  lift.textContent = text(s)
-  li.append(s.exercise, lift, del)
-  return li
+  return button
+}
+
+function options(select, first, groups) {
+  select.replaceChildren(new Option(first, ''), ...groups.map(([label, names]) => {
+    const group = document.createElement('optgroup')
+    group.label = label
+    group.append(...names.map(n => new Option(n, n)))
+    return group
+  }))
+}
+
+function renderStart() {
+  const sets = load()
+  $('splits').replaceChildren(...Object.entries(splits).flatMap(([split, workouts]) => {
+    const heading = document.createElement('h2')
+    heading.textContent = split
+    const bar = document.createElement('div')
+    bar.className = 'split'
+    bar.append(...Object.keys(workouts).map(name => {
+      const list = plan(name, sets, Date.now())
+      const done = list.filter(s => s.done >= s.target).length
+      const plate = document.createElement('button')
+      const title = document.createElement('b')
+      title.textContent = name
+      plate.append(title, done ? `${done} of ${list.length} done` : `${list.length} exercises`)
+      plate.onclick = () => show(name, (nextStep(list) ?? list[0]).exercise)
+      return plate
+    }))
+    return [heading, bar]
+  }))
+  const groups = Object.entries(exercises(sets))
+  $('names').replaceChildren(...groups.flatMap(([, names]) => names).map(e => new Option(e, e)))
+  options($('browse'), 'Browse by type', groups)
+}
+$('browse').onchange = () => { if ($('browse').value) show('', $('browse').value) }
+$('pick').onsubmit = e => {
+  e.preventDefault()
+  document.activeElement.blur()
+  show('', canonicalName(load(), $('name').value))
+  $('name').value = ''
+}
+
+function renderLift() {
+  if (!exercise) return
+  const sets = load()
+  const list = steps()
+  const index = list.findIndex(s => s.exercise === exercise)
+  const step = list[index]
+  $('exercise').textContent = exercise
+  $('place').textContent = step ? `${workout}, ${index + 1} of ${list.length}` : ''
+  $('back').hidden = $('forward').hidden = !step
+  $('back').disabled = index === 0
+  $('forward').disabled = index === list.length - 1
+  $('back').onclick = () => show(workout, list[index - 1].exercise)
+  $('forward').onclick = () => show(workout, list[index + 1].exercise)
+  const last = lastSession(sets, exercise, Date.now())
+  $('last').textContent = [
+    step && `Aim for ${step.low}–${step.high} reps.`,
+    last.length ? `Last time: ${last.map(s => text(s).replaceAll(' ', '\u00a0')).join(', ')}` : 'First time logging this.',
+  ].filter(Boolean).join(' ')
+  const name = canonicalName(sets, exercise)
+  const done = onDay(sets, Date.now()).filter(s => s.exercise === name)
+  const empty = Array.from({ length: Math.max(0, (step?.target ?? done.length + 1) - done.length) }, (_, i) => {
+    const slot = document.createElement('span')
+    slot.textContent = `Set ${done.length + i + 1}`
+    return slot
+  })
+  $('slots').replaceChildren(...done.map(setButton), ...empty)
+  drawBar()
+}
+$('close').onclick = () => show('', '')
+
+for (const button of document.querySelectorAll('.stepper button')) button.onclick = () => {
+  const input = $(button.dataset.for)
+  input.value = Math.max(Number(input.min), (input.valueAsNumber || 0) + Number(button.dataset.by))
+  drawBar()
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault()
+  const sets = load()
+  const before = nextStep(steps())
+  if (!save([...sets, { exercise: canonicalName(sets, exercise), weight: $('weight').valueAsNumber, reps: $('reps').valueAsNumber, at: Date.now() }])) return
+  document.activeElement.blur()
+  charted = canonicalName(sets, exercise)
+  const list = steps()
+  const step = list.find(s => s.exercise === exercise)
+  const next = nextStep(list, exercise)
+  if (before && !next) return finish()
+  startRest()
+  show(workout, step && next && step.done >= step.target ? next.exercise : exercise)
+}
+
+function finish() {
+  finished = workout
+  const sets = load()
+  const names = plan(workout, sets, Date.now()).map(s => s.exercise.toLowerCase())
+  $('finished-name').textContent = `${finished} done`
+  $('finished-total').textContent = totals(onDay(sets, Date.now()).filter(s => names.includes(s.exercise.toLowerCase())))
+  $('records').replaceChildren(...records(sets, Date.now()).map(r => {
+    const li = document.createElement('li')
+    const best = document.createElement('b')
+    best.textContent = `${r.best} ${r.unit}`
+    li.append(`New best: ${r.exercise}`, best)
+    return li
+  }))
+  show('', '')
+}
+$('finish').onclick = () => { finished = ''; render(); scrollTo(0, 0) }
+
+// Competition plate colours: [fill, text, height].
+const looks = {
+  25: ['#c4262e', '#fff', 96], 20: ['#1f58b8', '#fff', 96], 15: ['#f7c600', '#1b232b', 96], 10: ['#1f7a45', '#fff', 96],
+  5: ['#fff', '#1b232b', 60], 2.5: ['#2a3036', '#fff', 50], 1.25: ['#aab4bd', '#1b232b', 40],
+}
+let loaded = []
+function drawBar() {
+  const weight = $('weight').valueAsNumber
+  $('barbell').hidden = !isBarbell(exercise)
+  const { on, left } = weight >= 20 && weight <= 600 ? plates(weight) : { on: [], left: 0 }
+  const width = Math.min(30, 270 / on.length)
+  $('bar').innerHTML = '<path d="M0 46h70v8H0zM84 41h306v18H84z" fill="var(--steel)"/><rect x="70" y="33" width="14" height="34" rx="3" fill="var(--quiet)"/>' +
+    on.map((p, i) => {
+      const [fill, ink, height] = looks[p]
+      const x = 86 + i * width
+      return `<g class="${loaded[i] === p ? '' : 'new'}"><rect x="${x}" y="${50 - height / 2}" width="${width - 2}" height="${height}" rx="4" fill="${fill}" stroke="var(--steel)" stroke-width=".75"/><text x="${x + width / 2 - 1}" y="56" fill="${ink}">${p}</text></g>`
+    }).join('')
+  loaded = on
+  $('each-side').textContent = on.length ? `Each side: ${on.join(' + ')}${left ? ` (${left} kg short in total)` : ''}`
+    : weight === 20 ? 'Just the 20 kg bar' : weight < 20 ? 'Lighter than a 20 kg bar' : 'Enter a weight to see the plates for a 20 kg bar'
+}
+$('weight').oninput = drawBar
+
+// The end time is stored, so the countdown stays right after switching apps.
+// shortcut: iOS pauses web apps when locked, so no alert then; the screen is kept on during rest instead. Go native for lock-screen alerts.
+let audio, lock
+function startRest() {
+  localStorage.setItem('restEnd', Date.now() + $('rest').value * 1000)
+  $('status').textContent = ''
+  audio ??= new AudioContext() // iOS only allows sound that was set up by a tap
+  audio.resume()
+  keepAwake()
+  tick()
+}
+async function keepAwake() {
+  try {
+    await lock?.release()
+    lock = await navigator.wakeLock.request('screen')
+    if (!localStorage.getItem('restEnd')) lock.release()
+  } catch { /* unsupported or low battery: the timer still works */ }
+}
+function endRest() {
+  localStorage.removeItem('restEnd')
+  lock?.release()
+}
+function beep() {
+  if (!audio) return
+  const osc = audio.createOscillator()
+  osc.connect(audio.destination)
+  osc.start()
+  osc.stop(audio.currentTime + 0.5)
+}
+function tick() {
+  const end = Number(localStorage.getItem('restEnd'))
+  if (!end) return
+  const left = (end - Date.now()) / 1000
+  if (left > 0) {
+    const seconds = Math.ceil(left)
+    $('timer').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+    $('drain').style.transform = `scaleY(${Math.min(1, left / $('rest').value)})`
+    const step = steps().find(s => s.exercise === exercise)
+    $('next-up').textContent = step ? `${exercise}, set ${step.done + 1}` : exercise
+  } else {
+    $('status').textContent = 'Rest done'
+    beep()
+    endRest()
+    render()
+  }
+}
+setInterval(tick, 250)
+$('skip').onclick = () => { endRest(); render(); scrollTo(0, 0) }
+$('rest').value = localStorage.getItem('rest') ?? '120'
+let restTime = Number($('rest').value)
+$('rest').onchange = () => {
+  const change = $('rest').value - restTime
+  restTime = Number($('rest').value)
+  localStorage.setItem('rest', restTime)
+  localStorage.setItem('restEnd', Number(localStorage.getItem('restEnd')) + change * 1000)
+  tick()
 }
 
 let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -243,31 +469,43 @@ function renderCalendar() {
   const heads = [...'MTWTFSS'].map(d => {
     const head = document.createElement('div')
     head.textContent = d
+    head.className = 'quiet'
     head.ariaHidden = 'true'
     return head
   })
-  const days = Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {
-    const date = new Date(y, m, i + 1)
+  const dates = Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => new Date(y, m, i + 1))
+  const trained = dates.filter(d => onDay(sets, d).length)
+  const shown = picked ?? trained.at(-1)
+  const days = dates.map(date => {
     const count = onDay(sets, date).length
     const button = document.createElement('button')
-    button.textContent = i + 1
+    button.textContent = date.getDate()
     button.className = count ? 'done' : ''
-    button.setAttribute('aria-label', `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${count} sets`)
-    button.setAttribute('aria-pressed', date.getTime() === picked?.getTime())
+    button.setAttribute('aria-label', `${date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${amount(count, 'set')}`)
+    button.setAttribute('aria-pressed', date.getTime() === shown?.getTime())
     if (date.toDateString() === new Date().toDateString()) button.setAttribute('aria-current', 'date')
     button.onclick = () => {
       picked = date
       renderCalendar()
-      $('calendar').querySelector('[aria-pressed=true]').focus()
+      $('calendar').querySelector('[aria-pressed=true]').focus({ preventScroll: true })
     }
     return button
   })
   days[0].style.gridColumnStart = (month.getDay() + 6) % 7 + 1 // weeks start on Monday
   $('calendar').replaceChildren(...heads, ...days)
-  const done = picked ? onDay(sets, picked) : []
-  $('picked').textContent = !picked ? 'Tap a day to see what you did.'
-    : `${picked.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${done.length ? '' : ': no sets'}`
-  $('picked-sets').replaceChildren(...done.map(item))
+  const inMonth = trained.flatMap(d => onDay(sets, d))
+  $('month-total').textContent = trained.length ? `${amount(trained.length, 'day')} trained, ${totals(inMonth)}` : 'Nothing logged this month.'
+  const done = shown ? onDay(sets, shown) : []
+  $('picked').textContent = shown ? `${shown.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${done.length ? '' : ': no sets'}` : ''
+  $('delete-hint').hidden = !done.length
+  $('picked-sets').replaceChildren(...[...new Set(done.map(s => s.exercise))].map(name => {
+    const li = document.createElement('li')
+    const chips = document.createElement('div')
+    chips.className = 'sets'
+    chips.append(...done.filter(s => s.exercise === name).map(setButton))
+    li.append(name, chips)
+    return li
+  }))
 }
 const moveMonth = by => {
   month = new Date(month.getFullYear(), month.getMonth() + by, 1)
@@ -285,19 +523,34 @@ function renderProgress() {
   $('progress').hidden = !names.length
   $('no-progress').hidden = names.length > 0
   if (!names.length) return
+  drawWeeks(weeks(sets, Date.now()))
   if (!names.includes(charted)) charted = sets.at(-1).exercise
   $('chart-exercise').replaceChildren(...names.map(e => new Option(e, e, false, e === charted)))
   const { weighted, points } = progress(sets, charted)
-  const [bestName, totalName, unit] = weighted ? ['Heaviest set', 'Volume (weight × reps)', 'kg'] : ['Best set', 'Total reps', 'reps']
+  const [bestName, totalName, unit] = weighted ? ['Heaviest set', 'Volume', 'kg'] : ['Best set', 'Total reps', 'reps']
+  const gain = Math.max(...points.map(p => p.best)) - points[0].best
+  $('gain').textContent = points.length < 2 ? 'One session so far. Log another to see a trend.'
+    : gain > 0 ? `Up ${gain.toLocaleString()} ${unit} since your first session` : 'Your first session is still your best'
   drawChart('best', bestName, unit, points)
   drawChart('total', totalName, unit, points)
   $('best-head').textContent = `${bestName} (${unit})`
-  $('total-head').textContent = weighted ? 'Volume (kg)' : totalName
+  $('total-head').textContent = `${totalName} (${unit})`
   $('numbers').replaceChildren(...points.toReversed().map(p => {
     const row = document.createElement('tr')
     for (const value of [new Date(p.at).toLocaleDateString(), p.best.toLocaleString(), p.total.toLocaleString()]) row.insertCell().textContent = value
     return row
   }))
+}
+
+function drawWeeks(list) {
+  const label = w => new Date(w.start).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  $('weeks').innerHTML = '<path d="M0 96H340" stroke="var(--line)"/>' + list.map((w, i) => {
+    const x = i * 42.5 + 21.25
+    const height = w.days / 7 * 76
+    return (w.days ? `<path d="M${x - 10} 96v${-height + 4}q0 -4 4 -4h12q4 0 4 4v${height - 4}z" fill="var(--trace)"/>` : '') +
+      `<text x="${x}" y="${90 - height}" text-anchor="middle">${w.days}</text>`
+  }).join('') + `<text x="0" y="114">Week of ${label(list[0])}</text><text x="340" y="114" text-anchor="end">This week</text>`
+  $('weeks').setAttribute('aria-label', list.map(w => `Week of ${label(w)}: ${w.days}`).join('; '))
 }
 
 // Draws one line over time; touching it reads out the nearest session.
@@ -328,131 +581,6 @@ function drawChart(key, name, unit, points) {
   }
 }
 
-function renderLast() {
-  const name = $('exercise').value
-  const last = lastSession(load(), name, Date.now())
-  $('last').textContent = last.length
-    ? `Last time (${new Date(last[0].at).toLocaleDateString()}): ${last.map(text).join(', ')}`
-    : name.trim() ? 'No earlier session.' : ''
-}
-
-$('browse').onchange = () => {
-  if (!$('browse').value) return
-  $('exercise').value = $('browse').value
-  $('browse').value = ''
-  pickExercise()
-}
-$('exercise').oninput = pickExercise
-function pickExercise() {
-  renderLast()
-  const sets = load()
-  const name = canonicalName(sets, $('exercise').value)
-  const first = onDay(sets, Date.now()).findLast(s => s.exercise === name) ?? lastSession(sets, name, Date.now())[0]
-  $('weight').value = first?.weight ?? ''
-  const planned = renderPlan()
-  $('reps').value = first?.reps ?? planned?.low ?? ''
-  drawBar()
-}
-
-$('workout').append(new Option('Choose a workout', ''), ...Object.entries(splits).map(([split, workouts]) => {
-  const group = document.createElement('optgroup')
-  group.label = split
-  group.append(...Object.keys(workouts).map(w => new Option(w, w)))
-  return group
-}))
-$('workout').value = localStorage.getItem('workout') ?? ''
-$('workout').onchange = () => {
-  localStorage.setItem('workout', $('workout').value)
-  const steps = plan($('workout').value, load(), Date.now())
-  const next = steps.find(s => s.done < s.target) ?? steps[0]
-  if (next) $('exercise').value = next.exercise
-  pickExercise()
-}
-
-// Draws the chosen workout and returns the step for the exercise in the form, if it is part of it.
-function renderPlan() {
-  const steps = plan($('workout').value, load(), Date.now())
-  const name = $('exercise').value.trim().toLowerCase()
-  const current = steps.find(s => s.exercise.toLowerCase() === name)
-  $('plan').replaceChildren(...steps.map(s => {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.textContent = `${s.exercise} ${s.done}/${s.target}`
-    button.setAttribute('aria-label', `${s.exercise}, ${s.done} of ${s.target} sets done`)
-    button.setAttribute('aria-pressed', s === current)
-    button.className = s.done >= s.target ? 'done' : ''
-    button.onclick = () => {
-      $('exercise').value = s.exercise
-      pickExercise()
-      $('plan').querySelector('[aria-pressed=true]').focus({ preventScroll: true })
-    }
-    return button
-  }))
-  $('target').hidden = !current
-  if (current) {
-    $('target').textContent = `Aim for ${current.target} sets of ${current.low}–${current.high} reps`
-    $('plan').scrollLeft = $('plan').querySelector('[aria-pressed=true]').offsetLeft - 16
-  }
-  return current
-}
-
-$('form').onsubmit = e => {
-  e.preventDefault()
-  const sets = load()
-  const exercise = canonicalName(sets, $('exercise').value)
-  if (!save([...sets, { exercise, weight: $('weight').valueAsNumber, reps: $('reps').valueAsNumber, at: Date.now() }])) return
-  charted = exercise
-  document.activeElement.blur()
-  render()
-  startRest()
-}
-
-// The end time is stored, so the countdown stays right after switching apps.
-// shortcut: iOS pauses web apps when locked, so no alert then; the screen is kept on during rest instead. Go native for lock-screen alerts.
-let audio, lock
-function startRest() {
-  localStorage.setItem('restEnd', Date.now() + $('rest').value * 1000)
-  audio ??= new AudioContext() // iOS only allows sound that was set up by a tap
-  audio.resume()
-  keepAwake()
-  tick()
-}
-async function keepAwake() {
-  try {
-    await lock?.release()
-    lock = await navigator.wakeLock.request('screen')
-    if (!localStorage.getItem('restEnd')) lock.release()
-  } catch { /* unsupported or low battery: the timer still works */ }
-}
-function endRest() {
-  localStorage.removeItem('restEnd')
-  lock?.release()
-}
-function beep() {
-  if (!audio) return
-  const osc = audio.createOscillator()
-  osc.connect(audio.destination)
-  osc.start()
-  osc.stop(audio.currentTime + 0.5)
-}
-function tick() {
-  const end = Number(localStorage.getItem('restEnd'))
-  if (!end) return
-  const left = Math.ceil((end - Date.now()) / 1000)
-  $('skip').hidden = left <= 0
-  if (left > 0) {
-    $('timer').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-  } else {
-    $('timer').textContent = 'Rest done'
-    beep()
-    endRest()
-  }
-}
-setInterval(tick, 250)
-$('skip').onclick = () => { endRest(); $('timer').textContent = ''; $('skip').hidden = true }
-$('rest').value = localStorage.getItem('rest') ?? '120'
-$('rest').onchange = () => localStorage.setItem('rest', $('rest').value)
-
 $('export').onclick = async () => {
   const file = new File([JSON.stringify(load())], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
   if (navigator.canShare?.({ files: [file] })) {
@@ -479,8 +607,9 @@ document.addEventListener('visibilitychange', () => {
 })
 navigator.storage?.persist?.()
 navigator.serviceWorker?.register('sw.js')
-render()
-drawBar()
+if (onDay(load(), Date.now()).length) show(localStorage.getItem('workout') ?? '', localStorage.getItem('exercise') ?? '')
+else render()
+tick()
 </script>
 </body>
 </html>

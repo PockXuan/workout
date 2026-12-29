@@ -1,4 +1,4 @@
-import { barbell, library, splits } from './exercises.js?v=4'
+import { barbell, library, splits } from './exercises.js?v=5'
 export { splits }
 
 // A set is { exercise, weight, reps, at }, where `at` (ms timestamp) also identifies it.
@@ -45,6 +45,33 @@ export function plan(workout, sets, now) {
   return exercises.map(([exercise, target, low, high]) => ({
     exercise, target, low, high, done: onDay(sets, now).filter(s => same(s.exercise, exercise)).length,
   }))
+}
+
+// The next unfinished exercise: the first one after `current`, else the first one anywhere.
+export function nextStep(steps, current) {
+  const from = steps.findIndex(s => s.exercise === current) + 1
+  return [...steps.slice(from), ...steps.slice(0, from)].find(s => s.done < s.target)
+}
+
+export const volume = sets => sets.reduce((sum, s) => sum + s.weight * s.reps, 0)
+
+// Days trained in each of the last eight weeks, oldest first. Weeks start on Monday.
+export function weeks(sets, now) {
+  const d = new Date(now)
+  const monday = i => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7 + i * 7).getTime()
+  return Array.from({ length: 8 }, (_, i) => {
+    const [start, end] = [monday(i - 7), monday(i - 6)]
+    return { start, days: new Set(sets.filter(s => s.at >= start && s.at < end).map(s => day(s.at))).size }
+  })
+}
+
+// Exercises whose best on the day of `now` beats every earlier session.
+export function records(sets, now) {
+  return [...new Set(onDay(sets, now).map(s => s.exercise))].flatMap(exercise => {
+    const { weighted, points } = progress(sets, exercise)
+    const best = points.at(-1).best
+    return points.length > 1 && points.slice(0, -1).every(p => p.best < best) ? [{ exercise, best, unit: weighted ? 'kg' : 'reps' }] : []
+  })
 }
 
 export const isBarbell = name => barbell.some(b => same(b, name))
