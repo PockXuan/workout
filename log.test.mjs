@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { today, canonicalName, lastSession, merge } from './log.js'
+import { onDay, exercises, canonicalName, lastSession, progress, merge } from './log.js'
+import { library } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
 const set = (exercise, weight, t) => ({ exercise, weight, reps: 5, at: t })
@@ -11,10 +12,25 @@ test('last session is the latest earlier day for that exercise', () => {
   assert.deepEqual(lastSession(sets, 'squat ', at(5, 10)).map(s => s.weight), [90, 95])
   assert.deepEqual(lastSession(sets, 'Deadlift', at(5, 10)), [])
 })
-test('today only holds the current day', () => assert.equal(today(sets, at(5, 10)).length, 1))
+test('onDay only holds that day', () => assert.equal(onDay(sets, at(5, 10)).length, 1))
+test('progress gives the best and total of each session', () => {
+  assert.deepEqual(progress(sets, 'squat'), { weighted: true, points: [
+    { at: at(1, 9), best: 80, total: 400 }, { at: at(3, 9), best: 95, total: 925 }, { at: at(5, 9), best: 100, total: 500 }] })
+  assert.deepEqual(progress([set('Push-Up', 0, 1), set('Push-Up', 0, 2)], 'Push-Up'),
+    { weighted: false, points: [{ at: 1, best: 5, total: 10 }] })
+  assert.deepEqual(progress([], 'Squat').points, [])
+})
 test('names reuse the existing spelling', () => {
   assert.equal(canonicalName(sets, ' SQUAT'), 'Squat')
   assert.equal(canonicalName(sets, ' Row '), 'Row')
+  assert.equal(canonicalName(sets, 'leg press'), 'Leg Press')
+  assert.equal(canonicalName([set('leg press', 100, 1)], 'Leg Press'), 'leg press')
+})
+test('exercise list adds only names missing from the library, which has no duplicates', () => {
+  assert.deepEqual(exercises(sets).Yours, ['Bench'])
+  assert.equal(exercises([]).Yours, undefined)
+  const names = Object.values(library).flat().map(n => n.toLowerCase())
+  assert.equal(new Set(names).size, names.length)
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

@@ -1,7 +1,7 @@
 // Opens from cache so it works with no signal; refreshes in the background, so an update shows on the next open.
 const CACHE = 'workout'
-const FILES = ['./', 'log.js', 'icon.png']
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))))
+const FILES = ['./', 'log.js?v=2', 'exercises.js', 'icon.png']
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))))
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return
   e.respondWith((async () => {
