@@ -1,8 +1,9 @@
-import { barbell, bodyweight, library, light, splits } from './exercises.js?v=12'
+import { barbell, bodyweight, library, light, splits } from './exercises.js?v=13'
 export { splits }
 
-// A set is { exercise, weight, reps, at, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
-// shortcut: a session is a calendar day, so training past midnight splits in two; group by time gap if that matters.
+// A set is { exercise, weight, reps, at, session, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
+// `session` is when its workout started; sets logged before that was saved have none and go by calendar day.
+// shortcut: the feed, records and graphs still go by calendar day, so training past midnight splits in two there; use `session` if that matters.
 const day = at => new Date(at).toDateString()
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -22,9 +23,9 @@ export const canonicalName = (sets, name) =>
   [...sets.map(s => s.exercise), ...Object.values(library).flat()].find(e => same(e, name)) ?? name.trim()
 
 export function lastSession(sets, name, now) {
-  const earlier = sets.filter(s => same(s.exercise, name) && s.at < now && day(s.at) !== day(now))
-  const latest = Math.max(...working(earlier).map(s => s.at))
-  return earlier.filter(s => day(s.at) === day(latest))
+  const earlier = sets.filter(s => same(s.exercise, name) && s.at < now)
+  const latest = working(earlier).sort((a, b) => b.at - a.at)[0]
+  return earlier.filter(s => latest && s.session === latest.session && (s.session || day(s.at) === day(latest.at)))
 }
 
 // One point per session. Exercises only ever done without weight are measured in reps instead of kg.
@@ -138,7 +139,7 @@ export function plates(weight) {
 const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== '' &&
   Number.isFinite(s.weight) && s.weight >= 0 && Number.isInteger(s.reps) && s.reps > 0 &&
   Number.isFinite(new Date(s.at).getTime()) && typeof s.at === 'number' &&
-  (s.warmup === undefined || typeof s.warmup === 'boolean')
+  (s.warmup === undefined || typeof s.warmup === 'boolean') && (s.session === undefined || Number.isFinite(s.session))
 
 // Rep targets may be left blank, given as one number, or typed in either order.
 export function routineItem(exercise, sets, from, to, cue) {

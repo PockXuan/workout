@@ -52,7 +52,8 @@ button:disabled { opacity: .4 }
 #remind { border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px 16px; margin-bottom: 16px }
 .post { border-bottom: 8px solid var(--soft); margin: 0 -16px 16px; padding: 0 16px 16px }
 .post h2 { margin: 2px 0 4px }
-.post .row { margin-top: 10px; gap: 12px }
+.post .row { margin-top: 10px; gap: 12px; align-items: start }
+.post .row p { margin: -8px 0 0; font-size: 15px }
 
 /* Workout tab */
 .routine { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; margin: 0 0 12px }
@@ -291,9 +292,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=12'
-import { guide } from './guides.js?v=12'
-import { picture } from './body.js?v=12'
+import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=13'
+import { guide } from './guides.js?v=13'
+import { picture } from './body.js?v=13'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -387,7 +388,9 @@ function renderFeed() {
       make('span', { className: 'quiet', textContent: new Date(done[0].at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
       make('h2', { textContent: trained(done) }),
       make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(counted.length)]])),
-      ...names.map(n => make('div', { className: 'row' }, icon(), make('button', { type: 'button', className: 'look', textContent: `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`, onclick: () => openGuide(n) }))))
+      ...names.map(n => make('div', { className: 'row' }, icon(), make('div', {},
+        make('button', { type: 'button', className: 'look', textContent: `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`, onclick: () => openGuide(n) }),
+        make('p', { className: 'quiet', textContent: counted.filter(s => s.exercise === n).map(text).join(', ') })))))
   }))
   if (!days.length) $('feed').append(make('p', { className: 'quiet', textContent: 'Your workouts will show up here.' }),
     make('button', { className: 'primary', type: 'button', textContent: 'Start a Workout', onclick: () => showTab('log') }))
@@ -581,7 +584,7 @@ function exerciseCard(e, index, last) {
       } else {
         if (!weight.reportValidity() || !reps.reportValidity()) return
         const at = Date.now()
-        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at, ...(row.warmup && { warmup: true }) }])) return
+        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at, session: draft.started, ...(row.warmup && { warmup: true }) }])) return
         row.at = at
         charted = e.exercise
         startRest(restFor(e.exercise))

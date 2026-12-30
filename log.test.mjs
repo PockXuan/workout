@@ -10,9 +10,16 @@ const set = (exercise, weight, t) => ({ exercise, weight, reps: 5, at: t })
 const sets = [set('Squat', 80, at(1, 9)), set('Squat', 90, at(3, 9)), set('Squat', 95, at(3, 10)),
   set('Bench', 60, at(4, 9)), set('Squat', 100, at(5, 9))]
 
-test('last session is the latest earlier day for that exercise', () => {
-  assert.deepEqual(lastSession(sets, 'squat ', at(5, 10)).map(s => s.weight), [90, 95])
+test('last session is the latest earlier workout with that exercise, also on the same day', () => {
+  assert.deepEqual(lastSession(sets, 'squat ', at(5, 8)).map(s => s.weight), [90, 95])
+  assert.deepEqual(lastSession(sets, 'squat ', at(5, 10)).map(s => s.weight), [100])
+  const during = (session, ...list) => list.map(([weight, t]) => ({ ...set('Squat', weight, t), session }))
+  const tagged = [...sets, ...during(at(6, 9), [101, at(6, 9) + 1]), ...during(at(6, 23), [102, at(6, 23) + 1], [103, at(7, 0) + 1])]
+  assert.deepEqual(lastSession(tagged, 'Squat', at(6, 12)).map(s => s.weight), [101])
+  assert.deepEqual(lastSession(tagged, 'Squat', at(7, 9)).map(s => s.weight), [102, 103])
+  assert.deepEqual(readBackup(tagged).sets, [...tagged].sort((a, b) => a.at - b.at))
   assert.deepEqual(lastSession(sets, 'Deadlift', at(5, 10)), [])
+  assert.deepEqual(lastSession([{ ...set('Row', 20, 1), warmup: true }], 'Row', 2), [])
 })
 test('onDay only holds that day', () => assert.equal(onDay(sets, at(5, 10)).length, 1))
 test('progress gives the best and total of each session', () => {
