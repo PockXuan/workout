@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
+import { muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
 import { drawn, parts, picture } from './body.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
@@ -73,8 +73,25 @@ test('suggestions add reps first, then weight', () => {
   assert.deepEqual(next('Squat', [[80, 10]], 2), [[[80, 10], [80, 10]], 'Reach 10 reps on all 2 sets, then add weight.'])
   assert.deepEqual(next('Lateral Raise', [[8, 10]])[0], [[9, 6]])
   assert.deepEqual(next('Push-Up', [[0, 20]])[0], [[0, 21]])
+  // Too heavy for the range (6 to 10 here): one lighter weight for every set.
+  assert.deepEqual(next('Lateral Raise', [[5, 4], [5, 4], [3, 6]]), [[[4, 6], [4, 6], [4, 6]], '5 kg was too heavy for 6 reps. Try 4 kg on every set.'])
+  assert.deepEqual(next('Squat', [[100, 3], [100, 3]])[0], [[90, 6], [90, 6]])
+  assert.deepEqual(next('Squat', [[80, 6], [80, 4]])[0], [[80, 7], [80, 5]])
+  assert.deepEqual(next('Squat', [[60, 6], [70, 6], [70, 6]])[0], [[60, 7], [70, 7], [70, 7]])
+  assert.deepEqual(next('Squat', [[20, 3]])[0], [[20, 4]])
+  assert.deepEqual(next('Lateral Raise', [[1, 3]])[0], [[1, 4]])
   assert.deepEqual(next('Snatch-Grip Deadlift', [[60, 10]]), [[[60, 10]], undefined])
   assert.deepEqual(next('Assisted Pull-Up', [[30, 10]])[0], [[27.5, 6]])
+})
+test('a target of 12 to 15 after 5 kg x 10 twice and 3 kg x 12 is 4 kg x 12', () => {
+  const done = [[5, 10], [5, 10], [3, 12]].map(([weight, reps], i) => ({ exercise: 'Lateral Raise', weight, reps, at: 1 + i }))
+  assert.deepEqual(newExercise(done, ['Lateral Raise', 3, 12, 15], 10).rows, Array(3).fill({ weight: 4, reps: 12 }))
+})
+test('sets keep their place when ticked out of order', () => {
+  const done = [[70, 1], [70, 2], [70, 3], [60, 0]].map(([weight, i], n) => ({ ...set('Squat', weight, 10 + n), session: 5, set: i }))
+  assert.deepEqual(lastSession(done, 'Squat', 100).map(s => s.weight), [60, 70, 70, 70])
+  assert.deepEqual(inOrder(sets), sets)
+  assert.deepEqual(readBackup(done).sets, done)
 })
 test('warm-ups come back next time but never count', () => {
   const warm = { ...set('Squat', 200, at(6, 8)), warmup: true }

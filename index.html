@@ -292,9 +292,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=13'
-import { guide } from './guides.js?v=13'
-import { picture } from './body.js?v=13'
+import { working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=14'
+import { guide } from './guides.js?v=14'
+import { picture } from './body.js?v=14'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -390,7 +390,7 @@ function renderFeed() {
       make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(counted.length)]])),
       ...names.map(n => make('div', { className: 'row' }, icon(), make('div', {},
         make('button', { type: 'button', className: 'look', textContent: `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`, onclick: () => openGuide(n) }),
-        make('p', { className: 'quiet', textContent: counted.filter(s => s.exercise === n).map(text).join(', ') })))))
+        make('p', { className: 'quiet', textContent: inOrder(counted.filter(s => s.exercise === n)).map(text).join(', ') })))))
   }))
   if (!days.length) $('feed').append(make('p', { className: 'quiet', textContent: 'Your workouts will show up here.' }),
     make('button', { className: 'primary', type: 'button', textContent: 'Start a Workout', onclick: () => showTab('log') }))
@@ -584,7 +584,7 @@ function exerciseCard(e, index, last) {
       } else {
         if (!weight.reportValidity() || !reps.reportValidity()) return
         const at = Date.now()
-        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at, session: draft.started, ...(row.warmup && { warmup: true }) }])) return
+        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at, session: draft.started, set: i, ...(row.warmup && { warmup: true }) }])) return
         row.at = at
         charted = e.exercise
         startRest(restFor(e.exercise))
@@ -852,7 +852,7 @@ function renderCalendar() {
     const li = document.createElement('li')
     const chips = document.createElement('div')
     chips.className = 'sets'
-    chips.append(...done.filter(s => s.exercise === name).map(setButton))
+    chips.append(...inOrder(done.filter(s => s.exercise === name)).map(setButton))
     li.append(name, chips)
     return li
   }))

@@ -1,8 +1,9 @@
-import { barbell, bodyweight, library, light, splits } from './exercises.js?v=13'
+import { barbell, bodyweight, library, light, splits } from './exercises.js?v=14'
 export { splits }
 
-// A set is { exercise, weight, reps, at, session, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
+// A set is { exercise, weight, reps, at, session, set, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
 // `session` is when its workout started; sets logged before that was saved have none and go by calendar day.
+// `set` is its row in that workout, because sets can be ticked out of order; older sets lack it and go by time.
 // shortcut: the feed, records and graphs still go by calendar day, so training past midnight splits in two there; use `session` if that matters.
 const day = at => new Date(at).toDateString()
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -22,10 +23,13 @@ export function exercises(sets) {
 export const canonicalName = (sets, name) =>
   [...sets.map(s => s.exercise), ...Object.values(library).flat()].find(e => same(e, name)) ?? name.trim()
 
+// One exercise's sets in the order they were planned, not the order they were ticked.
+export const inOrder = sets => [...sets].sort((a, b) => (a.session ?? 0) - (b.session ?? 0) || (a.set ?? -1) - (b.set ?? -1) || a.at - b.at)
+
 export function lastSession(sets, name, now) {
   const earlier = sets.filter(s => same(s.exercise, name) && s.at < now)
   const latest = working(earlier).sort((a, b) => b.at - a.at)[0]
-  return earlier.filter(s => latest && s.session === latest.session && (s.session || day(s.at) === day(latest.at)))
+  return inOrder(earlier.filter(s => latest && s.session === latest.session && (s.session || day(s.at) === day(latest.at))))
 }
 
 // One point per session. Exercises only ever done without weight are measured in reps instead of kg.
@@ -47,16 +51,24 @@ export function progress(sets, name) {
 }
 
 // What to try next: more reps until every planned set reaches the top of the range, then more weight.
+// If no set at the heaviest weight reached the range, use one lighter weight that should.
 // shortcut: steps are 2.5 kg, or 1 kg below 20 kg; make them a setting if your gym's weights differ.
 function next(name, last, count, low, high) {
   const top = Math.max(...last.map(s => s.weight))
+  const step = top < 20 ? 1 : 2.5
+  const assisted = same(name, 'Assisted Pull-Up') // its weight is help, so less is harder
   if (top > 0 && last.length >= count && last.every(s => s.reps >= high)) {
-    const step = top < 20 ? 1 : 2.5
-    const assisted = same(name, 'Assisted Pull-Up') // its weight is help, so less is harder
     return { tip: `You reached ${high} reps on every set. Try ${step} kg ${assisted ? 'less help' : 'more'}.`,
       rows: last.map(s => ({ weight: Math.max(0, s.weight + (assisted ? -step : step)), reps: low })) }
   }
   if (top > 0 && last.every(s => s.reps >= high)) return { tip: `Reach ${high} reps on all ${count} sets, then add weight.`, rows: last }
+  if (top > 0 && !assisted && last.every(s => s.weight < top || s.reps < low)) {
+    // Epley again: the weight each set suggests for `low` reps, rounded down to a step.
+    const guess = Math.floor(Math.max(...last.map(s => s.weight * (1 + s.reps / 30))) / (1 + low / 30) / step) * step
+    const worked = last.filter(s => s.reps >= low).map(s => s.weight)
+    const weight = Math.max(isBarbell(name) ? 20 : step, Math.min(top - step, guess), ...worked)
+    if (weight < top) return { tip: `${top} kg was too heavy for ${low} reps. Try ${weight} kg on every set.`, rows: [{ weight, reps: low }] }
+  }
   return { tip: 'Try one more rep than last time.', rows: last.map(s => ({ ...s, reps: top > 0 && s.reps >= high ? s.reps : s.reps + 1 })) }
 }
 
@@ -139,7 +151,7 @@ export function plates(weight) {
 const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== '' &&
   Number.isFinite(s.weight) && s.weight >= 0 && Number.isInteger(s.reps) && s.reps > 0 &&
   Number.isFinite(new Date(s.at).getTime()) && typeof s.at === 'number' &&
-  (s.warmup === undefined || typeof s.warmup === 'boolean') && (s.session === undefined || Number.isFinite(s.session))
+  (s.warmup === undefined || typeof s.warmup === 'boolean') && (s.session === undefined || Number.isFinite(s.session)) && (s.set === undefined || Number.isInteger(s.set))
 
 // Rep targets may be left blank, given as one number, or typed in either order.
 export function routineItem(exercise, sets, from, to, cue) {
