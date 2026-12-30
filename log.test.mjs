@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
+import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, calories, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
 import { closeUp, drawn, parts, picture } from './body.js'
 import { barbell, bodyweight, library, splits, swaps, typical, eachHand } from './exercises.js'
@@ -22,11 +22,11 @@ test('last session is the latest earlier workout with that exercise, also on the
   assert.deepEqual(lastSession([{ ...set('Row', 20, 1), warmup: true }], 'Row', 2), [])
 })
 test('onDay only holds that day', () => assert.equal(onDay(sets, at(5, 10)).length, 1))
-test('progress gives the best and total of each session', () => {
+test('progress gives the best of each session', () => {
   assert.deepEqual(progress(sets, 'squat'), { weighted: true, points: [
-    { at: at(1, 9), best: 80, total: 400, reps: 5, max: 93.3 }, { at: at(3, 9), best: 95, total: 925, reps: 10, max: 110.8 }, { at: at(5, 9), best: 100, total: 500, reps: 5, max: 116.7 }] })
+    { at: at(1, 9), best: 80, reps: 5, max: 93.3 }, { at: at(3, 9), best: 95, reps: 10, max: 110.8 }, { at: at(5, 9), best: 100, reps: 5, max: 116.7 }] })
   assert.deepEqual(progress([set('Push-Up', 0, 1), set('Push-Up', 0, 2)], 'Push-Up'),
-    { weighted: false, points: [{ at: 1, best: 5, total: 0, reps: 10, max: 0 }] })
+    { weighted: false, points: [{ at: 1, best: 5, reps: 10, max: 0 }] })
   assert.deepEqual(progress([], 'Squat').points, [])
 })
 test('names reuse the existing spelling', () => {
@@ -55,7 +55,6 @@ test('weeks count distinct days, starting on Monday', () => {
 test('records need an earlier session to beat', () => {
   assert.deepEqual(records(sets, at(5, 10)), [{ exercise: 'Squat', best: 100, unit: 'kg' }])
   assert.deepEqual(records(sets, at(4, 10)), [])
-  assert.equal(volume(sets.slice(0, 2)), 850)
 })
 test('a new exercise copies the last session, then falls back to sensible defaults', () => {
   assert.deepEqual(newExercise(sets, ['squat', 3], at(5, 8)).rows, [{ weight: 90, reps: 5 }, { weight: 95, reps: 5 }, { weight: 95, reps: 5 }])
@@ -96,7 +95,6 @@ test('sets keep their place when ticked out of order', () => {
 test('warm-ups come back next time but never count', () => {
   const warm = { ...set('Squat', 200, at(6, 8)), warmup: true }
   const day = [warm, set('Squat', 105, at(6, 9))]
-  assert.equal(volume(day), 525)
   assert.equal(progress([...sets, ...day], 'Squat').points.at(-1).best, 105)
   assert.deepEqual(records([...sets, warm], at(6, 10)), [])
   assert.deepEqual(newExercise([...sets, ...day], ['Squat', 1], at(8, 9)).rows, [{ weight: 200, reps: 5, warmup: true }, { weight: 105, reps: 5 }])
@@ -189,6 +187,15 @@ test('swapping to a new exercise estimates its weight from the old one', () => {
   assert.equal(to('Push-Up').rows[0].weight, 0)
   const known = Object.values(library).flat()
   assert.deepEqual([...Object.keys(typical), ...eachHand].filter(n => !known.includes(n)), [])
+})
+test('calories count training time, not long breaks or the time between workouts', () => {
+  const min = 60000, at0 = at(1, 9)
+  const done = (session, ...mins) => mins.map(m => ({ ...set('Squat', 80, at0 + m * min), ...(session && { session: at0 }) }))
+  assert.equal(calories(done(true, 5, 10, 20, 30), 80), 140) // 30 minutes
+  assert.equal(calories(done(true, 5, 10, 300), 80), 93) // 5 + 5 + 10 minutes
+  assert.equal(calories(done(false, 5, 10, 20, 30), 80), 117) // older sets: from the first one
+  assert.equal(calories([...done(false, 0, 6), ...done(false, 1440, 1446)], 100), 70)
+  assert.equal(calories([], 80), 0)
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

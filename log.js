@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, light, splits, swaps, typical, eachHand } from './exercises.js?v=17'
+import { barbell, bodyweight, library, light, splits, swaps, typical, eachHand } from './exercises.js?v=18'
 export { splits }
 
 // A set is { exercise, weight, reps, at, session, set, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
@@ -42,7 +42,6 @@ export function progress(sets, name) {
     points: sessions.map(session => ({
       at: session[0].at,
       best: Math.max(...session.map(s => weighted ? s.weight : s.reps)),
-      total: volume(session),
       reps: session.reduce((sum, s) => sum + s.reps, 0),
       // Epley estimate; it gets less reliable above about ten reps.
       max: Number(Math.max(...session.map(s => s.reps === 1 ? s.weight : s.weight * (1 + s.reps / 30))).toFixed(1)),
@@ -150,7 +149,18 @@ export function trained(sets) {
   return byType(sets).filter(([type, n]) => n && type !== 'Other').sort((a, b) => b[1] - a[1]).slice(0, 3).map(([type]) => type).join(', ') || 'Workout'
 }
 
-export const volume = sets => working(sets).reduce((sum, s) => sum + s.weight * s.reps, 0)
+// Estimated kcal: 3.5 METs (2024 Compendium of Physical Activities, weight training of 8 to 15 reps) x body weight x hours.
+// Time runs from the start of the workout to its last set, and a break counts for ten minutes at most.
+export function calories(sets, bodyWeight) {
+  const last = {}
+  let time = 0
+  for (const s of [...sets].sort((a, b) => a.at - b.at)) {
+    const workout = s.session ?? day(s.at)
+    time += Math.min(600000, Math.max(0, s.at - (last[workout] ?? s.session ?? s.at)))
+    last[workout] = s.at
+  }
+  return Math.round(3.5 * bodyWeight * time / 3600000)
+}
 
 // Days trained in each of the last eight weeks, oldest first. Weeks start on Monday.
 export function weeks(sets, now) {

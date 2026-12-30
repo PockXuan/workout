@@ -37,6 +37,7 @@ button:disabled { opacity: .4 }
 .outline::before { content: '+'; color: var(--blue); font-size: 22px; margin-right: 12px; vertical-align: -1px }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 0 12px }
 .stats span { display: block; font-size: 13px; color: var(--quiet) }
+.ask { margin: -11px 0; padding: 0; background: none; color: var(--blue); font-weight: inherit }
 .icon { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; padding: 9px; color: var(--quiet); background: var(--page) }
 .icon.body { padding: 0; overflow: hidden; fill: var(--line) }
 .icon.body svg { display: block; width: 100%; height: 100% }
@@ -204,7 +205,7 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 <section id="workout" hidden>
   <header>
     <div><h1 id="workout-name"></h1><button id="finish" type="button">Finish</button></div>
-    <div class="stats"><div><span>Duration</span><b id="duration"></b></div><div><span>Volume</span><b id="volume"></b></div><div><span>Sets</span><b id="set-count"></b></div></div>
+    <div class="stats"><div><span>Duration</span><b id="duration"></b></div><div><span>Est. Calories</span><b id="calories"></b></div><div><span>Sets</span><b id="set-count"></b></div></div>
   </header>
   <div id="cards"></div>
   <select id="browse" aria-label="Add exercise"></select>
@@ -256,6 +257,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 <h2 id="picked" aria-live="polite"></h2>
 <p id="delete-hint" class="quiet">Tap a set to delete it.</p>
 <ul id="picked-sets"></ul>
+<h2><label for="body-weight">Body Weight in kg</label></h2>
+<input id="body-weight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="Not set">
+<p class="quiet">Used to estimate calories from how long you train. It is a rough guide: the real number depends on how hard you work.</p>
 <h2>Backup</h2>
 <p class="quiet">Your log is stored only on this phone.</p>
 <div class="row">
@@ -295,16 +299,16 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { alternatives, swap, working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=17'
-import { guide } from './guides.js?v=17'
-import { picture, closeUp } from './body.js?v=17'
+import { alternatives, swap, working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, calories, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=18'
+import { guide } from './guides.js?v=18'
+import { picture, closeUp } from './body.js?v=18'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
 const loadRoutines = () => JSON.parse(localStorage.getItem('routines') ?? '[]')
 const text = s => (s.warmup ? 'Warm-up ' : '') + (s.weight ? `${s.weight} kg × ${s.reps}` : `${s.reps} reps`)
 const amount = (n, noun) => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
-const totals = sets => [amount(working(sets).length, 'set'), ...(volume(sets) ? [`${volume(sets).toLocaleString()} kg lifted`] : [])].join(', ')
+const loadBodyWeight = () => JSON.parse(localStorage.getItem('bodyWeight') ?? 'null')
 function make(tag, props, ...children) {
   const el = Object.assign(document.createElement(tag), props)
   el.append(...children)
@@ -337,7 +341,7 @@ for (const tab of document.querySelectorAll('nav button')) tab.onclick = () => s
 let draft = JSON.parse(localStorage.getItem('draft') ?? 'null')
 let finishing = false
 const saveDraft = () => save(draft, 'draft')
-const ticked = () => draft.exercises.flatMap(e => e.rows.filter(r => r.at).map(r => ({ exercise: e.exercise, ...r })))
+const ticked = () => draft.exercises.flatMap(e => e.rows.filter(r => r.at).map(r => ({ exercise: e.exercise, session: draft.started, ...r })))
 
 function render() {
   $('start').hidden = !!draft || !!editing
@@ -377,7 +381,13 @@ const menu = (label, items) => [
   make('span', { className: 'dots', ariaHidden: 'true', textContent: '⋮' })]
 const stats = pairs => pairs.map(([label, value]) => make('div', {}, make('span', { textContent: label }), value))
 const minutes = ms => ms < 3600000 ? `${Math.floor(ms / 60000)} min` : `${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}min`
-const kg = sets => `${volume(sets).toLocaleString()} kg`
+const kcal = sets => `${calories(sets, loadBodyWeight()).toLocaleString()} kcal`
+// Until the body weight is known, a button that leads to its field.
+const burned = sets => loadBodyWeight() ? kcal(sets) : make('button', { type: 'button', className: 'ask', textContent: 'Add weight', ariaLabel: 'Add your body weight to estimate calories', onclick: () => {
+  showTab('profile')
+  $('body-weight').scrollIntoView({ block: 'center' })
+  $('body-weight').focus({ preventScroll: true })
+} })
 
 // shortcut: shows the 30 latest days; older ones are in the Profile calendar.
 function renderFeed() {
@@ -393,7 +403,7 @@ function renderFeed() {
     return make('article', { className: 'post' },
       make('span', { className: 'quiet', textContent: new Date(done[0].at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
       make('h2', { textContent: trained(done) }),
-      make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(counted.length)]])),
+      make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Est. Calories', burned(done)], ['Sets', String(counted.length)]])),
       ...names.map(n => make('div', { className: 'row' }, icon(n), make('div', {},
         make('button', { type: 'button', className: 'look', textContent: `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`, onclick: () => openGuide(n) }),
         make('p', { className: 'quiet', textContent: inOrder(counted.filter(s => s.exercise === n)).map(text).join(', ') })))))
@@ -488,7 +498,9 @@ function renderPickers() {
 function renderTotals() {
   const done = ticked()
   $('duration').textContent = minutes(Date.now() - draft.started)
-  $('volume').textContent = kg(done)
+  const value = burned(done)
+  // This runs several times a minute; replacing an unchanged button could swallow a tap on it.
+  if ((value.textContent ?? value) !== $('calories').textContent) $('calories').replaceChildren(value)
   $('set-count').textContent = working(done).length
 }
 
@@ -700,7 +712,7 @@ $('finish').onclick = () => {
   finishing = true
   endRest()
   $('finished-name').textContent = draft.name
-  $('finished-stats').replaceChildren(...stats([['Duration', minutes(Date.now() - draft.started)], ['Volume', kg(done)], ['Sets', String(working(done).length)]]))
+  $('finished-stats').replaceChildren(...stats([['Duration', minutes(Date.now() - draft.started)], ['Est. Calories', burned(done)], ['Sets', String(working(done).length)]]))
   const names = done.map(s => s.exercise)
   $('records').replaceChildren(...records(load(), draft.started).filter(r => names.includes(r.exercise))
     .map(r => make('li', {}, `New best: ${r.exercise}`, make('b', { textContent: `${r.best} ${r.unit}` }))))
@@ -856,7 +868,7 @@ function renderCalendar() {
   days[0].style.gridColumnStart = (month.getDay() + 6) % 7 + 1 // weeks start on Monday
   $('calendar').replaceChildren(...heads, ...days)
   const inMonth = trained.flatMap(d => onDay(sets, d))
-  $('month-total').textContent = trained.length ? `${amount(trained.length, 'day')} trained, ${totals(inMonth)}` : 'Nothing logged this month.'
+  $('month-total').textContent = trained.length ? `${amount(trained.length, 'day')} trained, ${amount(working(inMonth).length, 'set')}${loadBodyWeight() ? `, about ${kcal(inMonth)}` : ''}` : 'Nothing logged this month.'
   const done = shown ? onDay(sets, shown) : []
   $('picked').textContent = shown ? `${shown.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${done.length ? '' : ': no sets'}` : ''
   $('delete-hint').hidden = !done.length
@@ -898,7 +910,7 @@ function renderProgress() {
   $('chart-exercise').replaceChildren(...names.map(e => new Option(e, e, false, e === charted)))
   const { weighted, points } = progress(sets, charted)
   const metrics = weighted
-    ? [['best', 'Heaviest set', 'kg'], ['max', 'One-rep max', 'kg'], ['total', 'Volume', 'kg'], ['reps', 'Total reps', 'reps']]
+    ? [['best', 'Heaviest set', 'kg'], ['max', 'One-rep max', 'kg'], ['reps', 'Total reps', 'reps']]
     : [['best', 'Best set', 'reps'], ['reps', 'Total reps', 'reps']]
   const chosen = metrics.find(([key]) => key === metric) ?? metrics[0]
   const [key, name, unit] = chosen
@@ -951,6 +963,12 @@ function drawChart([key, name, unit], points) {
     const at = (e.clientX - svg.getBoundingClientRect().left) / svg.clientWidth * 340
     show(points.reduce((a, b) => Math.abs(x(b) - at) < Math.abs(x(a) - at) ? b : a))
   }
+}
+
+$('body-weight').value = loadBodyWeight() ?? ''
+$('body-weight').onchange = () => {
+  const input = $('body-weight')
+  if (input.reportValidity() && save(input.value ? input.valueAsNumber : null, 'bodyWeight')) render()
 }
 
 $('export').onclick = $('remind-export').onclick = async () => {
