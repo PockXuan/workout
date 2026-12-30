@@ -65,3 +65,25 @@ export function picture(main, helpers) {
     `<path class="${strong.includes(name) ? 'main' : light.includes(name) ? 'helper' : 'muscle'}" d="${d}"/>`).join('')
   return views.map((view, i) => `<g transform="translate(${80 + i * 160})">${half(view)}<g transform="scale(-1 1)">${half(view)}</g><text y="414" text-anchor="middle">${i ? 'Back' : 'Front'}</text></g>`).join('')
 }
+
+// The corners of some muscles together: [left, top, right, bottom], on the right-hand half.
+function bounds(paths) {
+  const points = paths.join(' ').match(/-?[\d.]+/g).map(Number)
+  const [xs, ys] = [0, 1].map(odd => points.filter((_, i) => i % 2 === odd))
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]
+}
+
+// A small close-up of the main muscles, from the side of the body that shows them best.
+export function closeUp(main) {
+  const found = views.map(view => {
+    const paths = [...new Set(parts(main))].flatMap(name => view[name] ?? [])
+    return { view, paths, size: paths.map(p => bounds([p])).reduce((sum, [l, t, r, b]) => sum + (r - l) * (b - t), 0) }
+  })
+  const { view, paths } = found[1].size > found[0].size ? found[1] : found[0]
+  const [left, top, right, bottom] = bounds(paths)
+  const oneSide = left > 20 // arms and shoulders: zoom in on one of them
+  const size = Math.max(64, 1.35 * Math.max(bottom - top, oneSide ? right - left : 2 * right))
+  const x = (oneSide ? (left + right) / 2 : 0) - size / 2, y = (top + bottom) / 2 - size / 2
+  const half = `<path d="${outline}"/><path class="muscle" d="${Object.values(view).join('')}"/><path class="main" d="${paths.join('')}"/>`
+  return `<svg viewBox="${[x, y, size, size].map(n => n.toFixed(1)).join(' ')}" aria-hidden="true">${half}<g transform="scale(-1 1)">${half}</g></svg>`
+}

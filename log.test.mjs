@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
-import { drawn, parts, picture } from './body.js'
+import { closeUp, drawn, parts, picture } from './body.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -155,6 +155,7 @@ test('the body picture can show every muscle in the guides', () => {
     const g = guide(name)
     for (const muscle of [...parts(g.main), ...parts(g.helpers)]) assert.ok(drawn.has(muscle), `${name}: ${muscle}`)
     assert.match(picture(g.main, g.helpers), /class="main"/, name)
+    assert.match(closeUp(g.main), /^<svg viewBox="(-?[\d.]+ ){3}[\d.]+".*class="main" d="M/, name)
   }
   assert.deepEqual(parts('Front and side shoulders'), ['front shoulders', 'side shoulders'])
   assert.deepEqual(parts('Triceps (long head)'), ['triceps'])

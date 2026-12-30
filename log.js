@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, light, splits } from './exercises.js?v=14'
+import { barbell, bodyweight, library, light, splits } from './exercises.js?v=15'
 export { splits }
 
 // A set is { exercise, weight, reps, at, session, set, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.

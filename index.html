@@ -38,6 +38,8 @@ button:disabled { opacity: .4 }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 0 12px }
 .stats span { display: block; font-size: 13px; color: var(--quiet) }
 .icon { flex: none; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; padding: 9px; color: var(--quiet); background: var(--page) }
+.icon.body { padding: 0; overflow: hidden; fill: var(--line) }
+.icon.body svg { display: block; width: 100%; height: 100% }
 .menu { flex: none; width: 44px; padding: 0; background: none; color: transparent; position: relative; z-index: 1 }
 .menu option { color: var(--ink) }
 .dots { flex: none; width: 44px; margin-left: -52px; text-align: center; color: var(--blue); font-weight: 700; font-size: 20px }
@@ -292,9 +294,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=14'
-import { guide } from './guides.js?v=14'
-import { picture } from './body.js?v=14'
+import { working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=15'
+import { guide } from './guides.js?v=15'
+import { picture, closeUp } from './body.js?v=15'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -359,9 +361,12 @@ function begin(name, list) {
   scrollTo(0, 0)
 }
 
-const icon = () => {
+// The muscle an exercise trains, or a dumbbell for the user's own exercises.
+const icon = name => {
   const span = make('span', { className: 'icon' })
-  span.innerHTML = '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 6v12M9 8v8M15 8v8M18 6v12"/></svg>'
+  const g = guide(name)
+  if (g) span.classList.add('body')
+  span.innerHTML = g ? closeUp(g.main) : '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 6v12M9 8v8M15 8v8M18 6v12"/></svg>'
   return span
 }
 // A native menu behind three dots: [label, action] pairs.
@@ -388,7 +393,7 @@ function renderFeed() {
       make('span', { className: 'quiet', textContent: new Date(done[0].at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
       make('h2', { textContent: trained(done) }),
       make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Volume', kg(done)], ['Sets', String(counted.length)]])),
-      ...names.map(n => make('div', { className: 'row' }, icon(), make('div', {},
+      ...names.map(n => make('div', { className: 'row' }, icon(n), make('div', {},
         make('button', { type: 'button', className: 'look', textContent: `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`, onclick: () => openGuide(n) }),
         make('p', { className: 'quiet', textContent: inOrder(counted.filter(s => s.exercise === n)).map(text).join(', ') })))))
   }))
@@ -432,7 +437,7 @@ function renderEditor() {
     const field = (key, label, max, required) => make('label', {}, label, make('input', { type: 'number', inputMode: 'numeric', min: 1, max, step: 1, required,
       value: item[key] ?? '', ariaLabel: `${item.exercise} ${label.toLowerCase()}`, onfocus: e => e.target.select(), oninput: e => { item[key] = e.target.value === '' ? undefined : e.target.valueAsNumber } }))
     return make('div', { className: 'item' },
-      make('div', { className: 'row' }, icon(), make('button', { type: 'button', className: 'name', textContent: item.exercise, ariaLabel: `${item.exercise}, how to do it`, onclick: () => openGuide(item.exercise) }), ...menu(`Edit ${item.exercise}`, [
+      make('div', { className: 'row' }, icon(item.exercise), make('button', { type: 'button', className: 'name', textContent: item.exercise, ariaLabel: `${item.exercise}, how to do it`, onclick: () => openGuide(item.exercise) }), ...menu(`Edit ${item.exercise}`, [
         ...(i > 0 ? [['Move up', move(i, -1)]] : []),
         ...(i < items.length - 1 ? [['Move down', move(i, 1)]] : []),
         ['Remove exercise', () => { items.splice(i, 1); renderEditor() }]])),
@@ -639,7 +644,7 @@ function exerciseCard(e, index, last) {
   } }))
   draw()
   return make('section', { className: 'exercise' },
-    make('div', { className: 'row' }, icon(),
+    make('div', { className: 'row' }, icon(e.exercise),
       make('button', { type: 'button', className: 'name', textContent: e.exercise, ariaLabel: `${e.exercise}, how to do it`, onclick: () => openGuide(e.exercise) }),
       ...options),
     note,
