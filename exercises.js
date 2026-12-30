@@ -12,9 +12,9 @@ export const light = ['Snatch-Grip Deadlift']
 
 // Exercises that can stand in for each other when the equipment is taken, easiest to swap to first. One may be in several groups.
 export const swaps = [
-  ['Machine Chest Press', 'Dumbbell Bench Press', 'Bench Press', 'Decline Bench Press', 'Chest Dip', 'Push-Up'],
-  ['Push-Up Plus', 'Push-Up'],
   ['Incline Dumbbell Press', 'Incline Bench Press', 'Underhand Dumbbell Bench Press'],
+  ['Machine Chest Press', 'Dumbbell Bench Press', 'Bench Press', 'Incline Dumbbell Press', 'Incline Bench Press', 'Decline Bench Press', 'Chest Dip', 'Push-Up'],
+  ['Push-Up Plus', 'Push-Up'],
   ['Pec Deck', 'Cable Fly', 'Dumbbell Fly', 'Dumbbell Floor Fly', 'High-to-Low Cable Crossover'],
   ['Seated Cable Row', 'Machine Row', 'Dumbbell Row', 'Chest-Supported Row', 'Barbell Row', 'T-Bar Row', 'Gorilla Row'],
   ['Lat Pulldown', 'Assisted Pull-Up', 'Pull-Up', 'Chin-Up'],
@@ -39,6 +39,31 @@ export const swaps = [
   ['Cable Crunch', 'Crunch', 'Sit-Up', 'Ab Wheel Rollout', 'Lying Leg Raise', 'Hanging Leg Raise', 'Russian Twist'],
   ['Kettlebell Swing', 'Thruster', 'Power Clean', 'Clean and Jerk', 'Snatch', 'Burpee'],
 ]
+
+// Typical one-rep max in kg, only used to compare exercises: the ratio turns a weight on one into a first weight on another.
+// `known` is from strengthlevel.com (men, intermediate), with incline and decline set lower to be safe. `rough` is our own estimate.
+// Left out on purpose: Olympic lifts, bodyweight moves and anything meant to stay light.
+const known = {
+  'Bench Press': 96, 'Incline Bench Press': 77, 'Decline Bench Press': 96, 'Close-Grip Bench Press': 93, 'Dumbbell Bench Press': 38, 'Incline Dumbbell Press': 33, 'Machine Chest Press': 86, 'Pec Deck': 85,
+  'Barbell Row': 87, 'Dumbbell Row': 42, 'Seated Cable Row': 84, 'Overhead Press': 62, 'Dumbbell Shoulder Press': 30, 'Deadlift': 154, 'Romanian Deadlift': 122,
+  'Barbell Curl': 45, 'Dumbbell Curl': 21, 'Triceps Pushdown': 54, 'Squat': 131, 'Front Squat': 105, 'Hack Squat': 152, 'Leg Press': 227, 'Goblet Squat': 40,
+}
+const rough = {
+  'Underhand Dumbbell Bench Press': 30, 'Dumbbell Fly': 22, 'Dumbbell Floor Fly': 22, 'Cable Fly': 22, 'High-to-Low Cable Crossover': 20,
+  'Machine Row': 80, 'T-Bar Row': 75, 'Chest-Supported Row': 34, 'Gorilla Row': 34, 'Lat Pulldown': 80, 'Straight-Arm Pulldown': 40, 'Dumbbell Pullover': 32,
+  'Sumo Deadlift': 150, 'Single-Leg Romanian Deadlift': 35, 'Machine Shoulder Press': 60, 'Arnold Press': 26,
+  'Lateral Raise': 14, 'Cable Lateral Raise': 11, '1½ Lateral Raise': 9, 'Front Raise': 14, 'Upright Row': 45, 'Rear Delt Fly': 14, 'Face Pull': 40, 'Abduction Row': 18, 'Dumbbell High Pull': 20,
+  'Cable Curl': 42, 'Preacher Curl': 38, 'Incline Dumbbell Curl': 17, 'Hammer Curl': 21, 'Concentration Curl': 17, 'Waiter Curl': 18,
+  'Overhead Triceps Extension': 24, 'Lying Triceps Extension': 36, 'Skull Crusher': 38, 'Triceps Kickback': 12,
+  'Bulgarian Split Squat': 22, 'Lunge': 24, 'Reverse Lunge': 24, 'Step-Up': 22, 'Leg Extension': 85, 'Seated Leg Curl': 75, 'Lying Leg Curl': 60,
+  'Hip Thrust': 120, 'Cable Kickback': 25, 'Hip Abduction': 75, 'Hip Adduction': 75, 'Standing Calf Raise': 120, 'Seated Calf Raise': 70,
+}
+export const typical = { ...known, ...rough }
+
+// Their weight is for one hand.
+export const eachHand = ['Dumbbell Bench Press', 'Incline Dumbbell Press', 'Underhand Dumbbell Bench Press', 'Dumbbell Fly', 'Dumbbell Floor Fly', 'Cable Fly', 'High-to-Low Cable Crossover',
+  'Dumbbell Row', 'Chest-Supported Row', 'Gorilla Row', 'Single-Leg Romanian Deadlift', 'Dumbbell Shoulder Press', 'Arnold Press', 'Lateral Raise', 'Cable Lateral Raise', '1½ Lateral Raise', 'Front Raise',
+  'Rear Delt Fly', 'Abduction Row', 'Dumbbell High Pull', 'Dumbbell Curl', 'Incline Dumbbell Curl', 'Hammer Curl', 'Concentration Curl', 'Triceps Kickback', 'Bulgarian Split Squat', 'Lunge', 'Reverse Lunge', 'Step-Up']
 
 export const library = {
   Chest: ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Dumbbell Bench Press', 'Incline Dumbbell Press', 'Machine Chest Press', 'Dumbbell Fly', 'Cable Fly', 'Pec Deck', 'Chest Dip', 'Push-Up', 'High-to-Low Cable Crossover', 'Underhand Dumbbell Bench Press', 'Dumbbell Floor Fly', 'Push-Up Plus'],

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
 import { closeUp, drawn, parts, picture } from './body.js'
-import { barbell, bodyweight, library, splits, swaps } from './exercises.js'
+import { barbell, bodyweight, library, splits, swaps, typical, eachHand } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
 const set = (exercise, weight, t) => ({ exercise, weight, reps: 5, at: t })
@@ -173,6 +173,22 @@ test('swapping keeps finished sets and moves the rest', () => {
   assert.deepEqual(old.rows, [card.rows[1]])
   assert.deepEqual(next, { exercise: 'Leg Press', low: 4, high: 6, rows: Array(2).fill({ weight: null, reps: 4 }) })
   assert.equal(swap([], { ...card, rows: [{ weight: 1, reps: 1 }], cue: 'To failure.' }, 'Leg Press', 9)[0].cue, 'To failure.')
+})
+test('swapping to a new exercise estimates its weight from the old one', () => {
+  const bench = Array.from({ length: 4 }, (_, i) => ({ exercise: 'Bench Press', weight: 70, reps: 6, at: 1 + i }))
+  const to = (name, sets = bench, card = {}) => swap(sets, { exercise: 'Bench Press', low: 4, high: 6, rows: [{}, {}], ...card }, name, 99).at(-1)
+  assert.deepEqual(to('Incline Bench Press').rows, Array(2).fill({ weight: 55, reps: 4 }))
+  assert.equal(to('Incline Bench Press').tip, 'First time: try about 55 kg, estimated from your Bench Press (70 kg × 6). Change it if it feels wrong.')
+  assert.deepEqual(['Decline Bench Press', 'Machine Chest Press', 'Dumbbell Bench Press'].map(n => to(n).rows[0].weight), [70, 62.5, 27.5])
+  assert.match(to('Dumbbell Bench Press').tip, /27.5 kg in each hand/)
+  assert.deepEqual(to('Machine Chest Press', bench, { low: undefined, high: undefined }).rows[0], { weight: 62.5, reps: 6 })
+  // Its own history wins, a chain of swaps still finds the bench press, and with nothing to go on it stays blank.
+  assert.equal(to('Incline Bench Press', [...bench, { exercise: 'Incline Bench Press', weight: 40, reps: 4, at: 9 }]).rows[0].weight, 40)
+  assert.equal(to('Incline Bench Press', bench, { exercise: 'Machine Chest Press' }).rows[0].weight, 55)
+  assert.equal(to('Machine Chest Press', []).rows[0].weight, null)
+  assert.equal(to('Push-Up').rows[0].weight, 0)
+  const known = Object.values(library).flat()
+  assert.deepEqual([...Object.keys(typical), ...eachHand].filter(n => !known.includes(n)), [])
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

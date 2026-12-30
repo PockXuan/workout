@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, light, splits, swaps } from './exercises.js?v=16'
+import { barbell, bodyweight, library, light, splits, swaps, typical, eachHand } from './exercises.js?v=17'
 export { splits }
 
 // A set is { exercise, weight, reps, at, session, set, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
@@ -97,13 +97,35 @@ export function newExercise(sets, item, now) {
 export const alternatives = name =>
   [...new Set(swaps.filter(group => group.some(e => same(e, name))).flat())].filter(e => !same(e, name))
 
+// A first weight for an exercise with no history, worked out from the last session of one it can stand in for.
+// It is a weight that should allow the most reps of the range, so the first try is not too heavy.
+function firstWeight(sets, name, from, high) {
+  for (const source of [from, ...alternatives(name)]) {
+    const done = working(lastSession(sets, source, Infinity)).filter(s => s.weight > 0)
+    if (!done.length || !typical[source] || !typical[name]) continue
+    const strength = s => s.weight * (1 + s.reps / 30)
+    const best = done.reduce((a, b) => strength(b) > strength(a) ? b : a)
+    const reps = high ?? best.reps
+    const guess = strength(best) * typical[name] / typical[source] / (1 + reps / 30)
+    const step = guess < 20 ? 1 : 2.5
+    const weight = Math.max(isBarbell(name) ? 20 : 1, Math.floor(guess / step) * step)
+    return { weight, reps, tip: `First time: try about ${weight} kg${eachHand.includes(name) ? ' in each hand' : ''}, estimated from your ${source} (${best.weight} kg × ${best.reps}). Change it if it feels wrong.` }
+  }
+}
+
 // The cards that replace `card` when its remaining sets move to another exercise. Sets already done stay where they are.
 export function swap(sets, card, name, now) {
   const done = card.rows.filter(r => r.at)
   const left = working(card.rows).filter(r => !r.at).length
   // Cues such as 'Standing.' describe the old exercise, but these still hold.
   const cue = /failure|superset/i.test(card.cue) ? card.cue : undefined
-  return [...(done.length ? [{ ...card, rows: done }] : []), newExercise(sets, [name, Math.max(1, left), card.low, card.high, cue], now)]
+  const next = newExercise(sets, [name, Math.max(1, left), card.low, card.high, cue], now)
+  const first = !lastSession(sets, name, now).length && firstWeight(sets, name, card.exercise, card.high)
+  if (first) {
+    next.tip = first.tip
+    next.rows = next.rows.map(r => ({ weight: first.weight, reps: r.reps ?? first.reps }))
+  }
+  return [...(done.length ? [{ ...card, rows: done }] : []), next]
 }
 
 // Working sets of each type. An exercise counts only for the type it is listed under.
