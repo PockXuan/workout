@@ -66,6 +66,12 @@ dialog h2 { overflow-wrap: anywhere; outline: 0 }
 #guide-video iframe, #guide-video button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0 }
 #guide-video button { background: #1c1c1e; color: #fff; font-weight: 500 }
 #guide-video button::before { content: '▶\FE0E'; display: grid; place-content: center; box-sizing: border-box; width: 64px; height: 64px; margin: 0 auto 8px; padding-left: 4px; border-radius: 50%; background: var(--fill); font-size: 26px }
+#guide-picture { display: block; width: 100%; max-width: 360px; margin: 0 auto 16px; fill: var(--line) }
+#guide-picture text { font-size: 13px; fill: var(--quiet) }
+.muscle { fill: color-mix(in srgb, var(--steel) 55%, var(--page)) }
+.main { fill: var(--blue); background: var(--blue) }
+.helper { fill: color-mix(in srgb, var(--blue) 45%, var(--page)); background: color-mix(in srgb, var(--blue) 45%, var(--page)) }
+.key { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px }
 #guide-steps { padding-left: 24px }
 #guide-steps li { display: list-item; border: 0; padding: 4px 0 4px 4px }
 #guide-steps li::marker { color: var(--quiet) }
@@ -262,6 +268,7 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
     <div id="guide-video"></div>
     <a id="guide-link" class="link" target="_blank" rel="noopener">Open in YouTube</a>
     <h2>Muscles</h2>
+    <svg id="guide-picture" viewBox="0 0 320 420" aria-hidden="true"></svg>
     <p id="guide-main"></p>
     <p id="guide-helpers" class="quiet"></p>
     <h2>How to Do It</h2>
@@ -284,8 +291,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=11'
-import { guide } from './guides.js?v=11'
+import { working, muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=12'
+import { guide } from './guides.js?v=12'
+import { picture } from './body.js?v=12'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -475,6 +483,28 @@ function renderTotals() {
   $('set-count').textContent = working(done).length
 }
 
+// YouTube sometimes refuses a video on one of its two addresses but not the other, so try both.
+function playVideo(name, video, sites = ['www.youtube.com', 'www.youtube-nocookie.com']) {
+  const [site, ...others] = sites
+  const frame = make('iframe', { title: `How to do ${name}`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true,
+    referrerPolicy: 'strict-origin-when-cross-origin', // YouTube refuses to play without a referrer
+    src: `https://${site}/embed/${video}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}` })
+  // The player only reports errors to a page that says it is listening.
+  frame.onload = () => frame.contentWindow.postMessage('{"event":"listening"}', `https://${site}`)
+  frame.failed = code => {
+    if (others.length) return playVideo(name, video, others)
+    $('guide-video').replaceChildren(make('button', { type: 'button', textContent: `YouTube won't play this here (error ${code}). Tap to try again.`, onclick: () => playVideo(name, video) }))
+  }
+  $('guide-video').replaceChildren(frame)
+}
+addEventListener('message', e => {
+  const frame = $('guide-video').querySelector('iframe')
+  if (!frame || e.source !== frame.contentWindow || typeof e.data !== 'string') return
+  let message
+  try { message = JSON.parse(e.data) } catch { return }
+  if (message?.event === 'onError') frame.failed(Number(message.info?.errorCode ?? message.info))
+})
+
 // A video only loads once it is tapped, so nothing is sent to YouTube before that.
 function openGuide(name) {
   const g = guide(name)
@@ -484,13 +514,12 @@ function openGuide(name) {
   if (g) {
     $('guide-video').replaceChildren(make('button', { type: 'button', textContent: 'Play Video', onclick: () => {
       if (!navigator.onLine) { $('guide-video').firstChild.textContent = 'Videos need internet. Tap to try again.'; return }
-      $('guide-video').replaceChildren(make('iframe', { title: `How to do ${name}`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true,
-        referrerPolicy: 'strict-origin-when-cross-origin', // YouTube refuses to play without a referrer
-        src: `https://www.youtube-nocookie.com/embed/${g.video}?autoplay=1&playsinline=1&rel=0` }))
+      playVideo(name, g.video)
     } }))
     $('guide-link').href = `https://www.youtube.com/watch?v=${g.video}`
-    $('guide-main').textContent = `Mainly: ${g.main}`
-    $('guide-helpers').textContent = g.helpers ? `Also: ${g.helpers}` : ''
+    $('guide-picture').innerHTML = picture(g.main, g.helpers)
+    $('guide-main').replaceChildren(make('i', { className: 'key main' }), `Mainly: ${g.main}`)
+    $('guide-helpers').replaceChildren(...g.helpers ? [make('i', { className: 'key helper' }), `Also: ${g.helpers}`] : [])
     $('guide-steps').replaceChildren(...g.steps.slice(0, -1).map(s => make('li', { textContent: s })))
     $('guide-watch').replaceChildren(make('b', { textContent: 'Watch out: ' }), g.steps.at(-1))
   }

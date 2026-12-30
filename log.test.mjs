@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { muscles, backupDue, onDay, exercises, canonicalName, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
+import { drawn, parts, picture } from './body.js'
 import { barbell, bodyweight, library, splits } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
@@ -124,6 +125,15 @@ test('every exercise has a guide', () => {
   }
   assert.equal(guide(' bench press ').main, 'Chest')
   assert.equal(guide('My lift'), null)
+})
+test('the body picture can show every muscle in the guides', () => {
+  for (const name of Object.values(library).flat()) {
+    const g = guide(name)
+    for (const muscle of [...parts(g.main), ...parts(g.helpers)]) assert.ok(drawn.has(muscle), `${name}: ${muscle}`)
+    assert.match(picture(g.main, g.helpers), /class="main"/, name)
+  }
+  assert.deepEqual(parts('Front and side shoulders'), ['front shoulders', 'side shoulders'])
+  assert.deepEqual(parts('Triceps (long head)'), ['triceps'])
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)
