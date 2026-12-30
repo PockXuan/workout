@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
+import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, volume, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
 import { closeUp, drawn, parts, picture } from './body.js'
-import { barbell, bodyweight, library, splits } from './exercises.js'
+import { barbell, bodyweight, library, splits, swaps } from './exercises.js'
 
 const at = (d, h) => new Date(2026, 0, d, h).getTime()
 const set = (exercise, weight, t) => ({ exercise, weight, reps: 5, at: t })
@@ -159,6 +159,20 @@ test('the body picture can show every muscle in the guides', () => {
   }
   assert.deepEqual(parts('Front and side shoulders'), ['front shoulders', 'side shoulders'])
   assert.deepEqual(parts('Triceps (long head)'), ['triceps'])
+})
+test('every exercise has an alternative from the library', () => {
+  const known = Object.values(library).flat()
+  for (const name of known) assert.ok(alternatives(name).length, name)
+  assert.deepEqual(swaps.flat().filter(name => !known.includes(name)), [])
+  assert.equal(alternatives('bench press')[0], 'Machine Chest Press')
+  assert.deepEqual(alternatives('My lift'), [])
+})
+test('swapping keeps finished sets and moves the rest', () => {
+  const card = { exercise: 'Squat', low: 4, high: 6, cue: 'Standing.', rows: [{ weight: 40, reps: 5, warmup: true }, { weight: 80, reps: 5, at: 1 }, { weight: 80, reps: 5 }, { weight: 80, reps: 5 }] }
+  const [old, next] = swap([], card, 'Leg Press', 9)
+  assert.deepEqual(old.rows, [card.rows[1]])
+  assert.deepEqual(next, { exercise: 'Leg Press', low: 4, high: 6, rows: Array(2).fill({ weight: null, reps: 4 }) })
+  assert.equal(swap([], { ...card, rows: [{ weight: 1, reps: 1 }], cue: 'To failure.' }, 'Leg Press', 9)[0].cue, 'To failure.')
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

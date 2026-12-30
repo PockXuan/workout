@@ -98,6 +98,7 @@ dialog h2 { overflow-wrap: anywhere; outline: 0 }
 .exercise { margin-bottom: 32px }
 .name { flex: 1; background: none; padding: 0; color: var(--blue); font-size: 18px; font-weight: 500; text-align: left }
 .rest { width: auto; background: none; padding: 0; color: var(--blue); font-size: 15px }
+.swap { width: 8rem; margin-left: auto; text-align: right; text-align-last: right }
 .table { margin: 0 -16px 12px }
 .entry { display: grid; grid-template-columns: 32px minmax(0, 1fr) 72px 56px 44px; gap: 4px; align-items: center; padding: 0 16px; min-height: 48px }
 .entry:nth-child(odd) { background: var(--soft) }
@@ -294,9 +295,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=15'
-import { guide } from './guides.js?v=15'
-import { picture, closeUp } from './body.js?v=15'
+import { alternatives, swap, working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, volume, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=16'
+import { guide } from './guides.js?v=16'
+import { picture, closeUp } from './body.js?v=16'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -636,6 +637,12 @@ function exerciseCard(e, index, last) {
   const rest = make('select', { className: 'rest', ariaLabel: `Rest timer for ${e.exercise}`, onchange: event => save({ ...loadRests(), [e.exercise]: Number(event.target.value) }, 'rests') && renderWorkout() },
     ...restTimes.map(t => new Option(`Rest Timer: ${t ? `${Math.floor(t / 60)}min ${t % 60}s` : 'Off'}`, t)))
   rest.value = restFor(e.exercise)
+  const others = open().length ? alternatives(e.exercise).filter(n => !draft.exercises.some(x => x.exercise === n)) : []
+  const swapper = make('select', { className: 'rest swap', ariaLabel: `Swap ${e.exercise} for another exercise`, hidden: !others.length, onchange: event => {
+    draft.exercises.splice(index, 1, ...swap(load(), e, event.target.value, draft.started))
+    saveDraft()
+    renderWorkout()
+  } }, Object.assign(new Option('Swap Exercise', ''), { hidden: true }), ...others.map(n => new Option(n, n)))
   const note = make('div', { className: 'note' })
   note.dataset.value = loadNotes()[e.exercise] ?? ''
   note.append(make('textarea', { rows: 1, value: note.dataset.value, placeholder: 'Add notes here…', ariaLabel: `Notes for ${e.exercise}`, oninput: event => {
@@ -651,7 +658,7 @@ function exerciseCard(e, index, last) {
     ...(e.low ? [make('p', { textContent: `Aim for ${e.low === e.high ? e.low : `${e.low}–${e.high}`} reps` })] : []),
     ...(e.cue ? [make('p', { textContent: e.cue })] : []),
     ...(e.tip ? [make('p', { className: 'tip', textContent: e.tip })] : []),
-    rest, table, box,
+    make('div', { className: 'row' }, rest, swapper), table, box,
     make('button', { type: 'button', className: 'wide', textContent: '+ Add Set', ariaLabel: `Add a set of ${e.exercise}`, onclick: change(() => {
       const { weight = null, reps = null } = e.rows.at(-1) ?? {}
       e.rows.push({ weight, reps })

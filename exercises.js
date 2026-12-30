@@ -10,6 +10,36 @@ export const bodyweight = ['Push-Up', 'Pull-Up', 'Chin-Up', 'Chest Dip', 'Tricep
 // Meant to stay light, so more weight is never suggested.
 export const light = ['Snatch-Grip Deadlift']
 
+// Exercises that can stand in for each other when the equipment is taken, easiest to swap to first. One may be in several groups.
+export const swaps = [
+  ['Machine Chest Press', 'Dumbbell Bench Press', 'Bench Press', 'Decline Bench Press', 'Chest Dip', 'Push-Up'],
+  ['Push-Up Plus', 'Push-Up'],
+  ['Incline Dumbbell Press', 'Incline Bench Press', 'Underhand Dumbbell Bench Press'],
+  ['Pec Deck', 'Cable Fly', 'Dumbbell Fly', 'Dumbbell Floor Fly', 'High-to-Low Cable Crossover'],
+  ['Seated Cable Row', 'Machine Row', 'Dumbbell Row', 'Chest-Supported Row', 'Barbell Row', 'T-Bar Row', 'Gorilla Row'],
+  ['Lat Pulldown', 'Assisted Pull-Up', 'Pull-Up', 'Chin-Up'],
+  ['Straight-Arm Pulldown', 'Dumbbell Pullover', 'Lat Pulldown'],
+  ['Romanian Deadlift', 'Deadlift', 'Sumo Deadlift', 'Snatch-Grip Deadlift', 'Single-Leg Romanian Deadlift', 'Back Extension'],
+  ['Dumbbell Shoulder Press', 'Machine Shoulder Press', 'Arnold Press', 'Overhead Press'],
+  ['Lateral Raise', 'Cable Lateral Raise', '1½ Lateral Raise', 'Upright Row'],
+  ['Front Raise', 'Arnold Press'],
+  ['Rear Delt Fly', 'Face Pull', 'Abduction Row', 'Dumbbell High Pull', 'Band External Rotation', 'Angels and Devils'],
+  ['Shrug', 'Upright Row', 'Dumbbell High Pull'],
+  ['Dumbbell Curl', 'Cable Curl', 'Barbell Curl', 'Preacher Curl', 'Incline Dumbbell Curl', 'Hammer Curl', 'Concentration Curl', 'Waiter Curl', 'Biceps Chin Curl'],
+  ['Triceps Pushdown', 'Overhead Triceps Extension', 'Lying Triceps Extension', 'Skull Crusher', 'Triceps Kickback'],
+  ['Close-Grip Bench Press', 'Triceps Dip', 'Triceps Pushdown'],
+  ['Leg Press', 'Hack Squat', 'Goblet Squat', 'Squat', 'Front Squat', 'Bulgarian Split Squat'],
+  ['Reverse Lunge', 'Lunge', 'Bulgarian Split Squat', 'Step-Up', 'Goblet Squat'],
+  ['Leg Extension', 'Step-Up', 'Goblet Squat'],
+  ['Seated Leg Curl', 'Lying Leg Curl', 'Slick Floor Bridge Curl'],
+  ['Hip Thrust', 'Glute Bridge', 'Cable Kickback'],
+  ['Hip Abduction', 'Cable Kickback'],
+  ['Hip Adduction', 'Sumo Deadlift'],
+  ['Standing Calf Raise', 'Seated Calf Raise'],
+  ['Cable Crunch', 'Crunch', 'Sit-Up', 'Ab Wheel Rollout', 'Lying Leg Raise', 'Hanging Leg Raise', 'Russian Twist'],
+  ['Kettlebell Swing', 'Thruster', 'Power Clean', 'Clean and Jerk', 'Snatch', 'Burpee'],
+]
+
 export const library = {
   Chest: ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Dumbbell Bench Press', 'Incline Dumbbell Press', 'Machine Chest Press', 'Dumbbell Fly', 'Cable Fly', 'Pec Deck', 'Chest Dip', 'Push-Up', 'High-to-Low Cable Crossover', 'Underhand Dumbbell Bench Press', 'Dumbbell Floor Fly', 'Push-Up Plus'],
   Back: ['Deadlift', 'Barbell Row', 'Dumbbell Row', 'T-Bar Row', 'Seated Cable Row', 'Machine Row', 'Lat Pulldown', 'Straight-Arm Pulldown', 'Pull-Up', 'Chin-Up', 'Assisted Pull-Up', 'Back Extension', 'Snatch-Grip Deadlift', 'Chest-Supported Row', 'Gorilla Row', 'Dumbbell Pullover'],

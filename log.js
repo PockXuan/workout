@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, light, splits } from './exercises.js?v=15'
+import { barbell, bodyweight, library, light, splits, swaps } from './exercises.js?v=16'
 export { splits }
 
 // A set is { exercise, weight, reps, at, session, set, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
@@ -92,6 +92,18 @@ export function newExercise(sets, item, now) {
       const { weight, reps } = rows[i] ?? rows.at(-1) ?? blank
       return { weight, reps }
     })] }
+}
+
+export const alternatives = name =>
+  [...new Set(swaps.filter(group => group.some(e => same(e, name))).flat())].filter(e => !same(e, name))
+
+// The cards that replace `card` when its remaining sets move to another exercise. Sets already done stay where they are.
+export function swap(sets, card, name, now) {
+  const done = card.rows.filter(r => r.at)
+  const left = working(card.rows).filter(r => !r.at).length
+  // Cues such as 'Standing.' describe the old exercise, but these still hold.
+  const cue = /failure|superset/i.test(card.cue) ? card.cue : undefined
+  return [...(done.length ? [{ ...card, rows: done }] : []), newExercise(sets, [name, Math.max(1, left), card.low, card.high, cue], now)]
 }
 
 // Working sets of each type. An exercise counts only for the type it is listed under.
