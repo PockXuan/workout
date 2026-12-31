@@ -65,7 +65,8 @@ button:disabled { opacity: .4 }
 
 /* Exercise guide */
 dialog { width: 100%; max-width: 30rem; height: 100%; max-height: none; margin: 0 auto; border: 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); color: inherit; background: var(--page); overflow-y: auto; overscroll-behavior: contain }
-dialog h2 { overflow-wrap: anywhere; outline: 0 }
+dialog h2 { overflow-wrap: anywhere }
+dialog [tabindex="-1"] { outline: 0 }
 #guide-video { position: relative; aspect-ratio: 16 / 9; margin: 16px -16px; background: #000 }
 #guide-video iframe, #guide-video button { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0 }
 #guide-video button { background: #1c1c1e; color: #fff; font-weight: 500 }
@@ -82,9 +83,29 @@ dialog h2 { overflow-wrap: anywhere; outline: 0 }
 .link { display: flex; align-items: center; min-height: 44px; color: var(--blue); text-decoration: none }
 .look { background: none; padding: 0; text-align: left }
 
+/* Editing a past workout, measurements, workout order */
+.plain { background: none; color: var(--blue); padding: 0 }
+.row > h2 { flex: 1 }
+.next .row:has(> h2) { align-items: baseline }
+.post .row > h2 { margin: 2px 0 4px }
+.post .row:has(> h2) { margin-top: 0; align-items: center }
+.field { display: block; margin-top: 12px; font-size: 13px; color: var(--quiet) }
+.field > input, .field > select { display: block; width: 100%; min-width: 0; margin-top: 4px; font-size: 17px; color: var(--ink) }
+.field > input[type^=date] { display: flex; align-items: center }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px }
+.past-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; margin-top: 8px; text-align: center }
+.past-row.quiet { font-size: 12px }
+.past-row input { width: 100%; text-align: center; font-weight: 600 }
+.past-row button { padding: 0; background: none; font-weight: 700 }
+.past-row .warm { color: var(--warm) }
+.danger { color: var(--red) }
+#order-list { padding: 0; margin: 12px 0; list-style: none }
+#order-list li { display: flex; align-items: center; gap: 12px; padding: 4px 0 }
+#order-list b { flex: 1; font-weight: 500 }
+
 /* Routine editor */
 .cancel { justify-self: start; background: none; color: var(--blue); padding-left: 0 }
-#save-edit { grid-column: 3; justify-self: end; background: none; color: var(--blue); font-weight: 600; padding-right: 0 }
+#save-edit, .confirm { grid-column: 3; justify-self: end; background: none; color: var(--blue); font-weight: 600; padding-right: 0 }
 #edit-name { width: 100%; font-weight: 600 }
 .item { border-bottom: 1px solid var(--line); padding: 12px 0 }
 .targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px }
@@ -122,8 +143,8 @@ dialog h2 { overflow-wrap: anywhere; outline: 0 }
 .plates svg { display: block; width: 100% }
 .plates text { font-size: 12px; font-weight: 600; text-anchor: middle }
 #lookup { background: none; border: 1px solid var(--line) }
-#browse, #edit-browse { background: var(--fill); color: #fff; text-align: center; text-align-last: center; font-weight: 500 }
-#browse option, #browse optgroup, #edit-browse option, #edit-browse optgroup { color: var(--ink) }
+#browse, #edit-browse, #past-browse, #order-add { background: var(--fill); color: #fff; text-align: center; text-align-last: center; font-weight: 500 }
+:is(#browse, #edit-browse, #past-browse, #order-add) :is(option, optgroup) { color: var(--ink) }
 #pick { margin: 8px 0 24px }
 #discard { color: var(--red) }
 
@@ -138,7 +159,6 @@ body.resting { padding-bottom: calc(96px + var(--nav)) }
 ul { list-style: none; padding: 0; margin: 12px 0 }
 li { display: grid; gap: 8px; border-bottom: 1px solid var(--line); padding: 12px 0 }
 #records li { grid-template-columns: 1fr auto }
-.sets { display: flex; flex-wrap: wrap; gap: 8px }
 
 #month { flex: 1; margin: 0 }
 .step { width: 44px; padding: 0; background: none; color: var(--blue); font-size: 26px }
@@ -152,9 +172,9 @@ figure { margin: 16px 0 }
 figure svg { display: block; width: 100%; margin-top: 8px; touch-action: pan-y }
 figure text { font-size: 12px; fill: var(--quiet) }
 #chart-exercise { background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238e8e93' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center }
-#metrics { display: flex; flex-wrap: wrap; gap: 8px }
-#metrics button { border-radius: 99px; padding: 0 18px }
-#metrics [aria-pressed=true] { background: var(--fill); color: #fff }
+.metrics { display: flex; flex-wrap: wrap; gap: 8px }
+.metrics button { border-radius: 99px; padding: 0 18px }
+.metrics [aria-pressed=true] { background: var(--fill); color: #fff }
 table { width: 100%; border-collapse: collapse }
 th { color: var(--quiet); font-weight: 400 }
 th, td { text-align: left; border-bottom: 1px solid var(--line); height: 44px }
@@ -244,7 +264,7 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
   <select id="chart-exercise" aria-label="Exercise"></select>
   <p id="gain"></p>
   <figure><figcaption id="chart-label"></figcaption><svg id="chart" viewBox="0 0 340 140" role="img"></svg></figure>
-  <div id="metrics"></div>
+  <div id="metrics" class="metrics"></div>
   <details><summary>Show numbers</summary>
     <table><thead><tr><th>Date</th><th id="metric-head"></th></tr></thead><tbody id="numbers"></tbody></table>
   </details>
@@ -257,11 +277,21 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 <p id="month-total" class="quiet"></p>
 <div id="calendar"></div>
 <h2 id="picked" aria-live="polite"></h2>
-<p id="delete-hint" class="quiet">Tap a set to delete it.</p>
+<div id="picked-edit"></div>
 <ul id="picked-sets"></ul>
-<h2><label for="body-weight">Body Weight in kg</label></h2>
-<input id="body-weight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="Not set">
-<p class="quiet">Used to estimate calories from how long you train. It is a rough guide: the real number depends on how hard you work.</p>
+<h2 id="body-heading">Measurements</h2>
+<button id="add-measures" class="outline" type="button">Add Measurements</button>
+<p id="no-measures" class="quiet">Track your weight, body fat, height, waist and more. Your weight is also used to estimate calories.</p>
+<div id="body">
+  <div class="stats" id="body-facts"></div>
+  <p id="bmi-note" class="quiet">BMI can't tell muscle from fat, so it reads high if you are muscular.</p>
+  <div id="body-metrics" class="metrics"></div>
+  <figure><figcaption id="body-label"></figcaption><svg id="body-chart" viewBox="0 0 340 140" role="img"></svg></figure>
+  <p id="body-gain"></p>
+  <details><summary>Show or fix past measurements</summary>
+    <table><thead><tr><th>Date</th><th id="body-head"></th><th></th></tr></thead><tbody id="body-numbers"></tbody></table>
+  </details>
+</div>
 <h2>Backup</h2>
 <p class="quiet">Your log is stored only on this phone.</p>
 <div class="row">
@@ -288,6 +318,31 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
   <p id="guide-none" class="quiet">You added this exercise yourself, so it has no guide.</p>
   <button id="guide-progress" class="wide" type="button">Show My Progress</button>
 </dialog>
+<dialog id="past" aria-labelledby="past-title">
+  <header><div><button id="past-cancel" class="cancel" type="button">Cancel</button><h1 id="past-title" tabindex="-1" autofocus>Edit Workout</h1><button class="confirm" form="past-form">Save</button></div></header>
+  <form id="past-form">
+    <label class="field">Started <input id="past-start" type="datetime-local" required></label>
+    <label class="field">Routine <select id="past-routine"></select></label>
+    <div id="past-items"></div>
+    <select id="past-browse" aria-label="Add exercise to this workout"></select>
+    <p><button id="past-delete" class="wide danger" type="button">Delete Workout</button></p>
+  </form>
+</dialog>
+<dialog id="measuring" aria-labelledby="measuring-title">
+  <header><div><button id="measuring-cancel" class="cancel" type="button">Cancel</button><h1 id="measuring-title" tabindex="-1" autofocus>Measurements</h1><button class="confirm" form="measuring-form">Save</button></div></header>
+  <form id="measuring-form">
+    <label class="field">Date <input id="measuring-date" type="date" required></label>
+    <p class="quiet">Fill in what you measured and leave the rest empty.</p>
+    <div id="measuring-fields" class="pair"></div>
+  </form>
+</dialog>
+<dialog id="order" aria-labelledby="order-title">
+  <header><div><button id="order-close" class="cancel" type="button">Close</button><h1 id="order-title" tabindex="-1" autofocus>Workout Order</h1></div></header>
+  <p class="quiet">Your next workout is the one after the last you did. After the final one it starts again from the top.</p>
+  <ol id="order-list"></ol>
+  <select id="order-add" aria-label="Add a routine to the order"></select>
+  <p><button id="order-reset" class="wide" type="button">Go Back to Automatic</button></p>
+</dialog>
 <div id="rest-bar" hidden>
   <button id="less" type="button" aria-label="15 seconds less rest">−15</button>
   <div id="timer" role="timer"></div>
@@ -301,16 +356,20 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { alternatives, swap, working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, calories, nextRoutine, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=19'
-import { guide } from './guides.js?v=19'
-import { picture, closeUp } from './body.js?v=19'
+import { alternatives, swap, working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, calories, workouts, nextRoutine, revise, measures, setMeasures, mergeMeasures, latestMeasure, bodyFacts, plates, splits, isBarbell, isBodyweight, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=20'
+import { guide } from './guides.js?v=20'
+import { picture, closeUp } from './body.js?v=20'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
 const loadRoutines = () => JSON.parse(localStorage.getItem('routines') ?? '[]')
 const text = s => (s.warmup ? 'Warm-up ' : '') + (s.weight ? `${s.weight} kg × ${s.reps}` : `${s.reps} reps`)
 const amount = (n, noun) => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
-const loadBodyWeight = () => JSON.parse(localStorage.getItem('bodyWeight') ?? 'null')
+const loadMeasures = () => JSON.parse(localStorage.getItem('measurements') ?? '[]')
+const loadOrder = () => JSON.parse(localStorage.getItem('order') ?? 'null')
+const noon = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime()
+// What a date field shows, in local time.
+const local = at => new Date(at - new Date(at).getTimezoneOffset() * 60000).toISOString()
 function make(tag, props, ...children) {
   const el = Object.assign(document.createElement(tag), props)
   el.append(...children)
@@ -358,6 +417,7 @@ function render() {
   else if (editing) renderEditor()
   renderCalendar()
   renderProgress()
+  renderBody()
 }
 
 function begin(name, list) {
@@ -384,20 +444,17 @@ const menu = (label, items) => [
   make('span', { className: 'dots', ariaHidden: 'true', textContent: '⋮' })]
 const stats = pairs => pairs.map(([label, value]) => make('div', {}, make('span', { textContent: label }), value))
 const minutes = ms => ms < 3600000 ? `${Math.floor(ms / 60000)} min` : `${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}min`
-const kcal = sets => `${calories(sets, loadBodyWeight()).toLocaleString()} kcal`
+const kcal = sets => `${calories(sets, loadMeasures()).toLocaleString()} kcal`
 // Until the body weight is known, a button that leads to its field.
-const burned = sets => loadBodyWeight() ? kcal(sets) : make('button', { type: 'button', className: 'ask', textContent: 'Add weight', ariaLabel: 'Add your body weight to estimate calories', onclick: () => {
-  showTab('profile')
-  $('body-weight').scrollIntoView({ block: 'center' })
-  $('body-weight').focus({ preventScroll: true })
-} })
+const burned = sets => latestMeasure(loadMeasures(), 'weight') ? kcal(sets) : make('button', { type: 'button', className: 'ask', textContent: 'Add weight', ariaLabel: 'Add your body weight to estimate calories', onclick: () => openMeasuring(noon(), 'weight') })
 
 function renderNext() {
-  const next = draft ? null : nextRoutine(load(), loadRoutines())
+  const [sets, order] = [load(), loadOrder()]
+  const next = !draft && (sets.length || order) ? nextRoutine(sets, loadRoutines(), order) : null
   for (const box of document.querySelectorAll('.next')) box.replaceChildren(...(next ? [
-    make('h2', { textContent: 'Next Workout' }),
+    make('div', { className: 'row' }, make('h2', { textContent: 'Next Workout' }), make('button', { type: 'button', className: 'plain', textContent: 'Edit Order', onclick: openOrder })),
     make('div', { className: 'routine' },
-      make('div', { className: 'row' }, make('b', { textContent: next.name }), make('span', { className: 'quiet', textContent: `Last: ${next.last}, ${new Date(next.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` })),
+      make('div', { className: 'row' }, make('b', { textContent: next.name }), make('span', { className: 'quiet', textContent: next.last ? `Last: ${next.last}, ${new Date(next.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : '' })),
       make('p', { textContent: next.exercises.map(([e]) => e).join(', ') }),
       make('button', { type: 'button', className: 'primary', textContent: `Start ${next.name}`, onclick: () => { showTab('log'); begin(next.name, next.exercises) } }))] : []))
 }
@@ -406,16 +463,17 @@ function renderNext() {
 function renderFeed() {
   const sets = load().sort((a, b) => b.at - a.at)
   const last = Number(localStorage.getItem('backedUp') ?? 0)
-  $('remind').hidden = !backupDue(sets, last, Date.now())
+  $('remind').hidden = !backupDue([...sets, ...loadMeasures()], last, Date.now())
   $('remind-text').textContent = `${last ? `Your last backup was ${amount(Math.floor((Date.now() - last) / 86400000), 'day')} ago.` : 'You have no backup yet.'} Your log is stored only on this phone.`
   const days = [...new Set(sets.map(s => new Date(s.at).toDateString()))].slice(0, 30)
+  const all = workouts(sets)
   $('feed').replaceChildren(...days.map(d => {
     const done = onDay(sets, d).reverse()
     const counted = working(done)
     const names = [...new Set(counted.map(s => s.exercise))]
     return make('article', { className: 'post' },
       make('span', { className: 'quiet', textContent: new Date(done[0].at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) }),
-      make('h2', { textContent: trained(done) }),
+      make('div', { className: 'row' }, make('h2', { textContent: trained(done) }), ...editButtons(all, done)),
       make('div', { className: 'stats' }, ...stats([['Time', minutes(done.at(-1).at - done[0].at)], ['Est. Calories', burned(done)], ['Sets', String(counted.length)]])),
       ...names.map(n => make('div', { className: 'row' }, icon(n), make('div', {},
         make('button', { type: 'button', className: 'look', textContent: `${amount(counted.filter(s => s.exercise === n).length, 'set')} ${n}`, onclick: () => openGuide(n) }),
@@ -493,7 +551,9 @@ $('edit-form').onsubmit = e => {
   const all = loadRoutines()
   if (name !== original && all.some(r => r.name === name) && !confirm(`Replace your routine ${name}?`)) return
   const others = all.filter(r => r.name === original || r.name !== name)
-  if (save(original ? others.map(r => r.name === original ? routine : r) : [...others, routine], 'routines')) closeEditor()
+  if (!save(original ? others.map(r => r.name === original ? routine : r) : [...others, routine], 'routines')) return
+  if (original && loadOrder()?.includes(original)) save([...new Set(loadOrder().map(n => n === original ? name : n))], 'order')
+  closeEditor()
 }
 
 function renderWorkout() {
@@ -744,20 +804,158 @@ $('save-routine').onsubmit = e => {
   if (save([...loadRoutines().filter(r => r.name !== name), routine], 'routines')) close()
 }
 
-// A logged set as a button that deletes it.
-function setButton(s) {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.textContent = text(s)
-  button.setAttribute('aria-label', `Delete ${s.exercise} ${text(s)}`)
-  button.onclick = () => {
-    if (confirm(`Delete ${s.exercise} ${text(s)}?`) && save(load().filter(x => x.at !== s.at))) {
-      for (const r of draft?.exercises.flatMap(e => e.rows) ?? []) if (r.at === s.at) delete r.at
-      if (draft) saveDraft()
-      render()
-    }
+// One button for each finished workout that has some of these sets; the open one is edited on its own screen.
+function editButtons(all, done) {
+  const mine = all.filter(w => w[0].session !== draft?.started || !draft).filter(w => w.some(s => done.some(d => d.at === s.at))).reverse()
+  const time = w => new Date(w.at(-1).at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return mine.map(w => make('button', { type: 'button', className: 'plain', textContent: mine.length > 1 ? `Edit ${time(w)}` : 'Edit', ariaLabel: `Edit workout of ${new Date(w.at(-1).at).toLocaleDateString()} ${time(w)}`, onclick: () => openPast(w) }))
+}
+
+// The past workout being edited: { old, start, end, routine, exercises: [{ exercise, rows }] }. Nothing is stored until Save.
+let past, untouched
+function openPast(old) {
+  const sets = old.toReversed() // oldest first
+  past = { old, start: sets[0].session ?? sets[0].at, end: sets.at(-1).at, routine: sets[0].routine ?? '',
+    exercises: [...new Set(sets.map(s => s.exercise))].map(exercise => ({ exercise, rows: inOrder(sets.filter(s => s.exercise === exercise)).map(s => ({ ...s })) })) }
+  $('past-start').value = local(past.start).slice(0, 16)
+  $('past-start').max = local(Date.now() - (past.end - past.start)).slice(0, 16)
+  const names = Object.values(splits).flatMap(Object.keys)
+  const own = loadRoutines().map(r => r.name)
+  const other = past.routine && ![...names, ...own].includes(past.routine) ? [past.routine] : []
+  options($('past-routine'), 'Guess from the exercises', [['Other', other], ['My Routines', own.filter(n => !names.includes(n))], ...Object.entries(splits).map(([split, w]) => [split, Object.keys(w)])].filter(([, n]) => n.length))
+  $('past-routine').value = past.routine
+  options($('past-browse'), '+ Add Exercise', Object.entries(exercises(load())))
+  renderPast()
+  untouched = pastState()
+  $('past').showModal()
+  $('past').scrollTop = 0
+}
+const pastState = () => JSON.stringify([$('past-start').value, $('past-routine').value, past.exercises])
+function renderPast() {
+  $('past-items').replaceChildren(...past.exercises.map((e, i) => make('section', { className: 'item' },
+    make('div', { className: 'row' },
+      make('input', { value: e.exercise, required: true, pattern: '.*\\S.*', autocomplete: 'off', ariaLabel: `Exercise ${i + 1}`, oninput: event => { e.exercise = event.target.value } }),
+      make('button', { type: 'button', className: 'plain danger', textContent: 'Remove', ariaLabel: `Remove ${e.exercise}`, onclick: () => { past.exercises.splice(i, 1); renderPast() } })),
+    make('div', { className: 'past-row quiet' }, ...['SET', 'KG', 'REPS', ''].map(t => make('span', { textContent: t }))),
+    ...e.rows.map((row, j) => {
+      const title = `${e.exercise} row ${j + 1}`
+      const field = (key, label, min) => make('input', { type: 'number', inputMode: key === 'weight' ? 'decimal' : 'numeric', min, step: key === 'weight' ? 'any' : '1', required: true, value: row[key] ?? '', ariaLabel: `${title} ${label}`,
+        onfocus: event => event.target.select(), oninput: event => { row[key] = event.target.value === '' ? null : event.target.valueAsNumber } })
+      return make('div', { className: 'past-row' },
+        make('button', { type: 'button', className: row.warmup ? 'warm' : '', textContent: row.warmup ? 'W' : working(e.rows.slice(0, j + 1)).length, ariaLabel: `${title}, change to ${row.warmup ? 'working set' : 'warm-up'}`, onclick: () => { row.warmup = !row.warmup; renderPast() } }),
+        field('weight', 'weight in kg', 0), field('reps', 'reps', 1),
+        make('button', { type: 'button', className: 'danger', textContent: '✕', ariaLabel: `Delete ${title}`, onclick: () => { e.rows.splice(j, 1); if (!e.rows.length) past.exercises.splice(i, 1); renderPast() } }))
+    }),
+    make('p', {}, make('button', { type: 'button', className: 'wide', textContent: '+ Add Set', ariaLabel: `Add a set of ${e.exercise}`, onclick: () => { const { weight, reps } = e.rows.at(-1); e.rows.push({ weight, reps }); renderPast() } })))))
+  for (const input of $('past-items').querySelectorAll('input:not([type=number])')) input.setAttribute('list', 'names')
+}
+$('past-browse').onchange = () => {
+  const exercise = $('past-browse').value
+  past.exercises.push({ exercise, rows: [{ weight: isBodyweight(exercise) ? 0 : null, reps: null }] })
+  $('past-browse').value = ''
+  renderPast()
+}
+const leavePast = () => { if (pastState() === untouched || confirm('Leave without saving your changes?')) $('past').close() }
+$('past-cancel').onclick = leavePast
+$('past').oncancel = e => { e.preventDefault(); leavePast() }
+$('past-delete').onclick = () => {
+  if (!confirm(`Delete this workout and its ${amount(past.old.length, 'set')}?`)) return
+  if (!save(load().filter(s => !past.old.some(o => o.at === s.at)))) return
+  $('past').close()
+  render()
+}
+$('past-form').onsubmit = e => {
+  e.preventDefault()
+  if (!past.exercises.length) return $('past-delete').onclick()
+  const by = new Date($('past-start').value) - new Date(local(past.start).slice(0, 16))
+  if (!save(revise(load(), past.old, { ...past, routine: $('past-routine').value }, by))) return
+  picked = undefined
+  $('past').close()
+  render()
+}
+
+// The order routines are recommended in. Each change is stored at once.
+function openOrder() {
+  renderOrder()
+  $('order').showModal()
+}
+function renderOrder() {
+  const own = loadRoutines()
+  const { cycle } = nextRoutine(load(), own, loadOrder())
+  const change = list => () => { if (save(list, 'order')) { renderOrder(); renderNext() } }
+  const moved = (i, by) => { const list = cycle.toSpliced(i, 1); list.splice(i + by, 0, cycle[i]); return change(list) }
+  $('order-list').replaceChildren(...cycle.map((name, i) => make('li', {}, make('span', { className: 'quiet', textContent: i + 1 }), make('b', { textContent: name }), ...menu(`Move or remove ${name}`, [
+    ...(i ? [['Move up', moved(i, -1)]] : []),
+    ...(i < cycle.length - 1 ? [['Move down', moved(i, 1)]] : []),
+    ...(cycle.length > 1 ? [['Remove', change(cycle.toSpliced(i, 1))]] : [])]))))
+  const names = Object.values(splits).flatMap(Object.keys)
+  options($('order-add'), '+ Add Routine', [['My Routines', own.map(r => r.name).filter(n => !names.includes(n))], ...Object.entries(splits).map(([split, w]) => [split, Object.keys(w)])]
+    .map(([label, list]) => [label, list.filter(n => !cycle.includes(n))]).filter(([, list]) => list.length))
+  $('order-add').onchange = () => change([...cycle, $('order-add').value])()
+  $('order-reset').hidden = !loadOrder()
+  $('order-reset').onclick = change(null)
+}
+$('order-close').onclick = () => $('order').close()
+
+// Only the fields that were typed in are saved, so changing the date keeps them.
+let typed
+for (const [key, [name, unit, min, max]] of Object.entries(measures)) $('measuring-fields').append(make('label', { className: 'field' }, `${name} (${unit})`,
+  make('input', { id: `measure-${key}`, type: 'number', inputMode: 'decimal', min, max, step: 'any', oninput: () => typed.add(key) })))
+function fillMeasures() {
+  const list = loadMeasures()
+  const day = list.find(m => local(m.at).slice(0, 10) === $('measuring-date').value)
+  for (const key of Object.keys(measures)) {
+    if (!typed.has(key)) $(`measure-${key}`).value = day?.[key] ?? ''
+    const last = latestMeasure(list, key)
+    $(`measure-${key}`).placeholder = last ? `Last ${last}` : ''
   }
-  return button
+}
+function openMeasuring(at, focus) {
+  typed = new Set()
+  $('measuring-date').max = local(noon()).slice(0, 10)
+  $('measuring-date').value = local(at).slice(0, 10)
+  fillMeasures()
+  $('measuring').showModal()
+  $('measuring').scrollTop = 0
+  if (focus) $(`measure-${focus}`).focus()
+}
+$('measuring-date').onchange = fillMeasures
+$('add-measures').onclick = () => openMeasuring(noon())
+const leaveMeasuring = () => { if (!typed.size || confirm('Leave without saving your measurements?')) $('measuring').close() }
+$('measuring-cancel').onclick = leaveMeasuring
+$('measuring').oncancel = e => { e.preventDefault(); leaveMeasuring() }
+$('measuring-form').onsubmit = e => {
+  e.preventDefault()
+  const at = new Date(`${$('measuring-date').value}T12:00`).getTime()
+  const changes = Object.fromEntries([...typed].map(key => [key, $(`measure-${key}`).value === '' ? null : $(`measure-${key}`).valueAsNumber]))
+  if (typed.size && !save(setMeasures(loadMeasures(), at, changes), 'measurements')) return
+  measured = [...typed].find(key => changes[key] !== null) ?? measured
+  $('measuring').close()
+  render()
+}
+
+let measured = 'weight'
+function renderBody() {
+  const list = loadMeasures()
+  $('body').hidden = !list.length
+  $('no-measures').hidden = list.length > 0
+  if (!list.length) return
+  const known = Object.keys(measures).filter(key => latestMeasure(list, key) !== undefined)
+  if (!known.includes(measured)) measured = known[0]
+  const [name, unit] = measures[measured]
+  const points = list.filter(m => measured in m)
+  const facts = bodyFacts(list)
+  $('body-facts').hidden = !facts.length
+  $('body-facts').replaceChildren(...stats(facts))
+  $('bmi-note').hidden = !facts.some(([label]) => label === 'BMI')
+  $('body-metrics').replaceChildren(...known.map(key => make('button', { type: 'button', textContent: measures[key][0], ariaPressed: String(key === measured), onclick: () => { measured = key; renderBody() } })))
+  drawChart([measured, name, unit], points, $('body-chart'), $('body-label'))
+  const change = Number((points.at(-1)[measured] - points[0][measured]).toFixed(2))
+  $('body-gain').textContent = points.length < 2 ? 'One entry so far. Add another to see a trend.'
+    : change ? `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change).toLocaleString()} ${unit} since ${new Date(points[0].at).toLocaleDateString()}` : `The same as on ${new Date(points[0].at).toLocaleDateString()}`
+  $('body-head').textContent = `${name} (${unit})`
+  $('body-numbers').replaceChildren(...points.toReversed().map(p => make('tr', {}, make('td', { textContent: new Date(p.at).toLocaleDateString() }), make('td', { textContent: p[measured].toLocaleString() }),
+    make('td', {}, make('button', { type: 'button', className: 'plain', textContent: 'Edit', ariaLabel: `Edit measurements of ${new Date(p.at).toLocaleDateString()}`, onclick: () => openMeasuring(p.at) })))))
 }
 
 function options(select, first, groups) {
@@ -881,17 +1079,12 @@ function renderCalendar() {
   days[0].style.gridColumnStart = (month.getDay() + 6) % 7 + 1 // weeks start on Monday
   $('calendar').replaceChildren(...heads, ...days)
   const inMonth = trained.flatMap(d => onDay(sets, d))
-  $('month-total').textContent = trained.length ? `${amount(trained.length, 'day')} trained, ${amount(working(inMonth).length, 'set')}${loadBodyWeight() ? `, about ${kcal(inMonth)}` : ''}` : 'Nothing logged this month.'
+  $('month-total').textContent = trained.length ? `${amount(trained.length, 'day')} trained, ${amount(working(inMonth).length, 'set')}${latestMeasure(loadMeasures(), 'weight') ? `, about ${kcal(inMonth)}` : ''}` : 'Nothing logged this month.'
   const done = shown ? onDay(sets, shown) : []
   $('picked').textContent = shown ? `${shown.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${done.length ? '' : ': no sets'}` : ''
-  $('delete-hint').hidden = !done.length
+  $('picked-edit').replaceChildren(...editButtons(workouts(sets), done))
   $('picked-sets').replaceChildren(...[...new Set(done.map(s => s.exercise))].map(name => {
-    const li = document.createElement('li')
-    const chips = document.createElement('div')
-    chips.className = 'sets'
-    chips.append(...inOrder(done.filter(s => s.exercise === name)).map(setButton))
-    li.append(name, chips)
-    return li
+    return make('li', {}, name, make('span', { className: 'quiet', textContent: inOrder(done.filter(s => s.exercise === name)).map(text).join(', ') }))
   }))
 }
 const moveMonth = by => {
@@ -950,8 +1143,7 @@ function drawWeeks(list) {
 }
 
 // Draws one line over time; touching it reads out the nearest session.
-function drawChart([key, name, unit], points) {
-  const svg = $('chart')
+function drawChart([key, name, unit], points, svg = $('chart'), caption = $('chart-label')) {
   const [left, right, top, bottom] = [48, 330, 12, 112]
   const values = points.map(p => p[key])
   const [low, high] = [Math.min(...values), Math.max(...values)]
@@ -968,25 +1160,19 @@ function drawChart([key, name, unit], points) {
   const show = p => {
     svg.lastChild.setAttribute('cx', x(p))
     svg.lastChild.setAttribute('cy', y(p))
-    $('chart-label').textContent = `${name}: ${p[key].toLocaleString()} ${unit} on ${date(p.at)}`
+    caption.textContent = `${name}: ${p[key].toLocaleString()} ${unit} on ${date(p.at)}`
   }
   show(points.at(-1))
-  svg.setAttribute('aria-label', `${name} over ${points.length} sessions, from ${values[0]} to ${values.at(-1)} ${unit}`)
+  svg.setAttribute('aria-label', `${name} over ${points.length} entries, from ${values[0]} to ${values.at(-1)} ${unit}`)
   svg.onpointerdown = svg.onpointermove = e => {
     const at = (e.clientX - svg.getBoundingClientRect().left) / svg.clientWidth * 340
     show(points.reduce((a, b) => Math.abs(x(b) - at) < Math.abs(x(a) - at) ? b : a))
   }
 }
 
-$('body-weight').value = loadBodyWeight() ?? ''
-$('body-weight').onchange = () => {
-  const input = $('body-weight')
-  if (input.reportValidity() && save(input.value ? input.valueAsNumber : null, 'bodyWeight')) render()
-}
-
 $('export').onclick = $('remind-export').onclick = async () => {
   const exported = () => { localStorage.setItem('backedUp', Date.now()); renderFeed() }
-  const file = new File([JSON.stringify({ sets: load(), routines: loadRoutines(), notes: loadNotes() })], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
+  const file = new File([JSON.stringify({ sets: load(), routines: loadRoutines(), notes: loadNotes(), measurements: loadMeasures(), order: loadOrder() })], `workout-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' })
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); exported() } catch (e) { if (e.name !== 'AbortError') alert(`Export failed: ${e.message}`) }
     return
@@ -1000,10 +1186,11 @@ $('export').onclick = $('remind-export').onclick = async () => {
 $('import').onclick = () => $('file').click()
 $('file').onchange = async () => {
   try {
-    const { sets, routines, notes } = readBackup(JSON.parse(await $('file').files[0].text()))
+    const { sets, routines, notes, measurements, order } = readBackup(JSON.parse(await $('file').files[0].text()))
     const own = loadRoutines()
     if (save(merge(load(), sets)) && save([...own, ...routines.filter(r => !own.some(o => o.name === r.name))], 'routines') &&
-      save({ ...notes, ...Object.fromEntries(Object.entries(loadNotes()).filter(([, n]) => n)) }, 'notes')) render()
+      save({ ...notes, ...Object.fromEntries(Object.entries(loadNotes()).filter(([, n]) => n)) }, 'notes') &&
+      save(mergeMeasures(loadMeasures(), measurements), 'measurements') && save(loadOrder() ?? order, 'order')) render()
   } catch (e) { alert(`Restore failed: ${e.message}`) }
   $('file').value = ''
 }
@@ -1015,6 +1202,9 @@ document.addEventListener('visibilitychange', () => {
 })
 navigator.storage?.persist?.()
 navigator.serviceWorker?.register('sw.js')
+// Until v20 there was only one body weight, without a date.
+const undated = JSON.parse(localStorage.getItem('bodyWeight') ?? 'null')
+if (!undated || latestMeasure(loadMeasures(), 'weight') || save(setMeasures(loadMeasures(), noon(), { weight: undated }), 'measurements')) localStorage.removeItem('bodyWeight')
 showTab(draft ? 'log' : 'home')
 render()
 tick()

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, calories, nextRoutine, isBarbell, merge } from './log.js'
+import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, calories, nextRoutine, revise, setMeasures, mergeMeasures, bodyFacts, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
 import { closeUp, drawn, parts, picture } from './body.js'
 import { barbell, bodyweight, library, splits, swaps, typical, eachHand } from './exercises.js'
@@ -117,10 +117,10 @@ test('every listed exercise is in the library', () => {
 })
 test('backups read both formats and reject bad routines', () => {
   const routines = [{ name: 'Mine', exercises: [['Squat', 3], ['Bench', 2, 6, 10, 'Slow'], ['Dip', 3, 'To failure']] }]
-  assert.deepEqual(readBackup(sets), { sets, routines: [], notes: {} })
-  assert.deepEqual(readBackup({ sets, routines }), { sets, routines, notes: {} })
+  assert.deepEqual(readBackup(sets), { sets, routines: [], notes: {}, measurements: [], order: null })
+  assert.deepEqual(readBackup({ sets, routines }), { sets, routines, notes: {}, measurements: [], order: null })
   assert.deepEqual(readBackup({ sets, routines, notes: { Squat: 'Low bar' } }).notes, { Squat: 'Low bar' })
-  for (const bad of [null, {}, { sets, routines, notes: null }, { sets, routines, notes: { Squat: 1 } }, { sets: [{ ...sets[0], warmup: 'x' }], routines }, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 'Slow']] }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 3, 'Slow', 6]] }] }]) assert.throws(() => readBackup(bad))
+  for (const bad of [null, {}, { sets, routines, measurements: [{ at: 1, weight: 'x' }] }, { sets, routines, measurements: [{ at: 1, foo: 5 }] }, { sets, routines, order: 'Push 1' }, { sets, routines, notes: null }, { sets, routines, notes: { Squat: 1 } }, { sets: [{ ...sets[0], warmup: 'x' }], routines }, { sets, routines: [{ name: 'x' }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 1e9]] }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 'Slow']] }] }, { sets, routines: [{ name: 'x', exercises: [['Squat', 3, 'Slow', 6]] }] }]) assert.throws(() => readBackup(bad))
 })
 test('a day is titled by what was trained most', () => {
   const day = [set('Crunch', 0, 1), set('bench press', 60, 2), set('Push-Up', 0, 3)]
@@ -191,11 +191,12 @@ test('swapping to a new exercise estimates its weight from the old one', () => {
 test('calories count training time, not long breaks or the time between workouts', () => {
   const min = 60000, at0 = at(1, 9)
   const done = (session, ...mins) => mins.map(m => ({ ...set('Squat', 80, at0 + m * min), ...(session && { session: at0 }) }))
-  assert.equal(calories(done(true, 5, 10, 20, 30), 80), 140) // 30 minutes
-  assert.equal(calories(done(true, 5, 10, 300), 80), 93) // 5 + 5 + 10 minutes
-  assert.equal(calories(done(false, 5, 10, 20, 30), 80), 117) // older sets: from the first one
-  assert.equal(calories([...done(false, 0, 6), ...done(false, 1440, 1446)], 100), 70)
-  assert.equal(calories([], 80), 0)
+  assert.equal(calories(done(true, 5, 10, 20, 30), [{ at: 1, weight: 80 }]), 140) // 30 minutes
+  assert.equal(calories(done(true, 5, 10, 300), [{ at: 1, weight: 80 }]), 93) // 5 + 5 + 10 minutes
+  assert.equal(calories(done(false, 5, 10, 20, 30), [{ at: 1, weight: 80 }]), 117) // older sets: from the first one
+  assert.equal(calories([...done(false, 0, 6), ...done(false, 1440, 1446)], [{ at: at(9, 12), weight: 100 }]), 70) // measured later: still the best guess
+  assert.equal(calories([...done(true, 60), ...done(false, 1440, 1450)], [{ at: at(1, 12), weight: 100 }, { at: at(2, 12), weight: 50 }]), 88) // each day by its own weight
+  assert.equal(calories([], []), 0)
 })
 test('the next routine follows the last one done', () => {
   const did = (routine, t = at(5, 9), names = ['Squat']) => names.map((n, i) => ({ ...set(n, 80, t + i), session: t, ...(routine && { routine }) }))
@@ -212,9 +213,41 @@ test('the next routine follows the last one done', () => {
   const push = splits['Push pull legs']['Push 1'].map(([e]) => e)
   assert.equal(next(did(null, at(5, 9), push.slice(0, 4))), 'Pull 1')
   assert.equal(next([...did('Workout', at(6, 9), ['Shrug']), ...did('Push 1')]), 'Pull 1')
-  assert.equal(next(did(null)), undefined)
-  assert.equal(next([]), undefined)
+  assert.equal(next(did(null)), 'Push 1')
+  // The user's own order; routines outside it are skipped and deleted ones ignored.
+  const by = (sets, order) => nextRoutine(sets, mine, order).name
+  assert.equal(by(did('Push 1'), ['Push 1', 'Legs 1', 'A']), 'Legs 1')
+  assert.equal(by(did('A'), ['Push 1', 'Legs 1', 'A']), 'Push 1')
+  assert.equal(by([...did('Upper', at(6, 9)), ...did('Legs 1')], ['Push 1', 'Legs 1', 'A']), 'A')
+  assert.equal(by([], ['Gone', 'Legs 2', 'A']), 'Legs 2')
+  assert.equal(by(did('Push 1'), ['Gone']), 'Pull 1')
   assert.throws(() => merge([], [{ ...sets[0], routine: 1 }]))
+})
+test('a past workout can be corrected without touching the others', () => {
+  const old = [0, 1].map(i => ({ ...set('Squat', 80 + i, at(3, 9) + i), session: at(3, 9), set: i, routine: 'Pull 1' }))
+  const others = [set('Squat', 60, at(1, 9)), set('Bench', 50, at(4, 9))]
+  const edit = { start: at(3, 9), routine: 'Legs 1', exercises: [{ exercise: 'squat ', rows: [{ ...old[1], weight: 90 }, { weight: 95, reps: 3 }] }, { exercise: 'Leg Press', rows: [{ weight: 100, reps: 8, warmup: true }] }] }
+  const same = revise([...others, ...old], old, edit, 0)
+  assert.deepEqual(same, [others[0],
+    { exercise: 'Squat', weight: 90, reps: 5, at: at(3, 9) + 1, session: at(3, 9), set: 0, routine: 'Legs 1' },
+    { exercise: 'Squat', weight: 95, reps: 3, at: at(3, 9) + 2, session: at(3, 9), set: 1, routine: 'Legs 1' },
+    { exercise: 'Leg Press', weight: 100, reps: 8, at: at(3, 9) + 3, session: at(3, 9), set: 0, routine: 'Legs 1', warmup: true }, others[1]])
+  // Moved right onto another workout: no set may replace another.
+  const moved = revise([...others, ...old], old, edit, at(4, 9) - at(3, 9) - 1)
+  assert.equal(moved.length, 5)
+  assert.equal(new Set(moved.map(s => s.at)).size, 5)
+  assert.throws(() => revise(old, old, { ...edit, exercises: [{ exercise: 'Squat', rows: [{ weight: 1, reps: null }] }] }, 0))
+})
+test('measurements are kept per day and give body facts', () => {
+  let list = setMeasures([], at(2, 12), { weight: 80, height: 180 })
+  list = setMeasures(list, at(1, 12), { weight: 82 })
+  list = setMeasures(list, at(2, 12), { fat: 20, height: null })
+  assert.deepEqual(list, [{ at: at(1, 12), weight: 82 }, { at: at(2, 12), weight: 80, fat: 20 }])
+  assert.deepEqual(bodyFacts(list), [['Lean mass', '64.0 kg']])
+  assert.deepEqual(bodyFacts([{ at: 1, weight: 81, height: 180, waist: 90 }]), [['BMI', '25.0'], ['Waist ÷ height', '0.50']])
+  assert.deepEqual(setMeasures(list, at(1, 12), { weight: null }).length, 1)
+  assert.deepEqual(mergeMeasures(list, [{ at: at(1, 12), weight: 99, waist: 90 }, { at: at(3, 12), weight: 79 }]),
+    [{ at: at(1, 12), weight: 82, waist: 90 }, list[1], { at: at(3, 12), weight: 79 }])
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

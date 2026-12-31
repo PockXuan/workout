@@ -1,4 +1,4 @@
-import { barbell, bodyweight, library, light, splits, swaps, typical, eachHand } from './exercises.js?v=19'
+import { barbell, bodyweight, library, light, splits, swaps, typical, eachHand } from './exercises.js?v=20'
 export { splits }
 
 // A set is { exercise, weight, reps, at, session, set, routine, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
@@ -85,7 +85,7 @@ export function newExercise(sets, item, now) {
   const session = lastSession(sets, name, now)
   const last = working(session)
   const { tip, rows } = low && last.length && !light.some(l => same(l, name)) ? next(name, last, count, low, high) : { rows: last }
-  const blank = { weight: isBarbell(name) ? 20 : bodyweight.some(b => same(b, name)) ? 0 : null, reps: low ?? null }
+  const blank = { weight: isBarbell(name) ? 20 : isBodyweight(name) ? 0 : null, reps: low ?? null }
   return { exercise: name, low, high, ...(cue && { cue }), ...(tip && { tip }), rows: [
     ...session.filter(s => s.warmup).map(({ weight, reps }) => ({ weight, reps, warmup: true })),
     ...Array.from({ length: count }, (_, i) => {
@@ -150,24 +150,53 @@ export function trained(sets) {
   return byType(sets).filter(([type, n]) => n && type !== 'Other').sort((a, b) => b[1] - a[1]).slice(0, 3).map(([type]) => type).join(', ') || 'Workout'
 }
 
-// The routine to do next: { name, exercises, last, at }, the one after the latest workout that was a known routine. Null if there is none.
-// A built-in routine is followed by the next in its split, using the user's own version if one has the same name; other own routines go in list order.
-export function nextRoutine(sets, own) {
-  const lists = { ...Object.assign({}, ...Object.values(splits)), ...Object.fromEntries(own.map(r => [r.name, r.exercises])) }
-  const cycles = [...Object.values(splits).map(Object.keys), own.map(r => r.name)]
-  const workouts = new Map()
+// Sets grouped into workouts, newest first.
+export function workouts(sets) {
+  const groups = new Map()
   for (const s of [...sets].sort((a, b) => b.at - a.at)) {
-    const workout = s.session ?? day(s.at)
-    workouts.set(workout, [...(workouts.get(workout) ?? []), s])
+    const key = s.session ?? day(s.at)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(s)
   }
-  for (const done of workouts.values()) {
-    const last = Object.hasOwn(lists, done[0].routine ?? '') ? done[0].routine : closest(done, lists)
-    if (!last) continue
+  return [...groups.values()]
+}
+
+// The routine to do next: { name, exercises, cycle, last, at }, the one in `cycle` after the latest workout that was a known routine.
+// `order` is the user's own cycle of routine names. Without one, a built-in routine is followed by the next in its split and other own routines
+// go in list order. A user's routine replaces a built-in one of the same name. `last` and `at` are missing if no workout fits.
+export function nextRoutine(sets, own, order) {
+  const all = { ...Object.assign({}, ...Object.values(splits)), ...Object.fromEntries(own.map(r => [r.name, r.exercises])) }
+  const chosen = order?.filter(n => Object.hasOwn(all, n)) ?? []
+  const cycles = chosen.length ? [chosen] : [...Object.values(splits).map(Object.keys), own.map(r => r.name)]
+  const lists = chosen.length ? Object.fromEntries(chosen.map(n => [n, all[n]])) : all
+  for (const done of workouts(sets)) {
+    const last = Object.hasOwn(all, done[0].routine ?? '') ? done[0].routine : closest(done, lists)
     const cycle = cycles.find(c => c.includes(last))
+    if (!cycle) continue
     const name = cycle[(cycle.indexOf(last) + 1) % cycle.length]
-    return { name, exercises: lists[name], last, at: done[0].at }
+    return { name, exercises: all[name], cycle, last, at: done[0].at }
   }
-  return null
+  return { name: cycles[0][0], exercises: all[cycles[0][0]], cycle: cycles[0] }
+}
+
+// Replaces one workout's sets (`old`) in the log with the edited { exercises: [{ exercise, rows }], routine, start }, moved `by` ms.
+// Every set gets its workout and row, which older ones may lack. A row without `at` is new and goes after the last set.
+export function revise(sets, old, { exercises, routine, start }, by) {
+  const rest = sets.filter(s => !old.some(o => o.at === s.at))
+  const taken = new Set(rest.map(s => s.at))
+  const counts = new Map()
+  let latest = Math.max(...old.map(s => s.at))
+  return merge(rest, exercises.flatMap(e => {
+    const exercise = canonicalName(rest, e.exercise)
+    return e.rows.map(({ weight, reps, warmup, at: was }) => {
+      let at = (was ?? ++latest) + by
+      while (taken.has(at)) at++ // `at` identifies a set, so two may never share it
+      taken.add(at)
+      const set = counts.get(exercise) ?? 0
+      counts.set(exercise, set + 1)
+      return { exercise, weight, reps, at, session: start + by, set, ...(routine && { routine }), ...(warmup && { warmup }) }
+    })
+  }))
 }
 
 // For workouts without a known name: the routine sharing most exercises, if that is two or more and at least half of what was done.
@@ -179,17 +208,50 @@ function closest(done, lists) {
   return most >= 2 && most >= names.length / 2 ? best : undefined
 }
 
+// What can be measured: [name, unit, lowest, highest]. A measurement is one day's { at, weight, fat, ... }, with `at` at noon that day.
+export const measures = {
+  weight: ['Body weight', 'kg', 20, 400], fat: ['Body fat', '%', 2, 75], height: ['Height', 'cm', 100, 250],
+  waist: ['Waist', 'cm', 30, 250], hips: ['Hips', 'cm', 30, 250], chest: ['Chest', 'cm', 30, 250], shoulders: ['Shoulders', 'cm', 30, 250],
+  neck: ['Neck', 'cm', 15, 100], arm: ['Upper arm', 'cm', 10, 100], thigh: ['Thigh', 'cm', 15, 150], calf: ['Calf', 'cm', 10, 100],
+  pulse: ['Resting heart rate', 'bpm', 25, 220],
+}
+
+// Changes some of a day's values; null removes one, and a day without values goes.
+export function setMeasures(list, at, changes) {
+  const values = Object.entries({ ...list.find(m => day(m.at) === day(at)), ...changes }).filter(([key, v]) => key !== 'at' && v !== null)
+  return [...list.filter(m => day(m.at) !== day(at)), ...(values.length ? [{ at, ...Object.fromEntries(values) }] : [])].sort((a, b) => a.at - b.at)
+}
+
+// A restored backup fills gaps; the phone's own values win.
+export const mergeMeasures = (own, backup) => own.reduce((list, { at, ...values }) => setMeasures(list, at, values), backup)
+
+export const latestMeasure = (list, key) => list.findLast(m => key in m)?.[key]
+
+// Numbers worked out from the latest measurements, for those that are known.
+export function bodyFacts(list) {
+  const [weight, fat, height, waist] = ['weight', 'fat', 'height', 'waist'].map(key => latestMeasure(list, key))
+  return [
+    ...(weight && fat ? [['Lean mass', `${(weight * (1 - fat / 100)).toFixed(1)} kg`]] : []),
+    ...(weight && height ? [['BMI', (weight / (height / 100) ** 2).toFixed(1)]] : []),
+    ...(waist && height ? [['Waist ÷ height', (waist / height).toFixed(2)]] : []),
+  ]
+}
+
 // Estimated kcal: 3.5 METs (2024 Compendium of Physical Activities, weight training of 8 to 15 reps) x body weight x hours.
 // Time runs from the start of the workout to its last set, and a break counts for ten minutes at most.
-export function calories(sets, bodyWeight) {
+// The body weight is the latest one measured by that day, or the first ever for workouts before it.
+export function calories(sets, measured) {
+  const weights = measured.filter(m => m.weight)
   const last = {}
-  let time = 0
+  let total = 0
   for (const s of [...sets].sort((a, b) => a.at - b.at)) {
     const workout = s.session ?? day(s.at)
-    time += Math.min(600000, Math.max(0, s.at - (last[workout] ?? s.session ?? s.at)))
+    const time = Math.min(600000, Math.max(0, s.at - (last[workout] ?? s.session ?? s.at)))
+    const { weight } = weights.findLast(m => m.at - 43200000 <= s.at) ?? weights[0] ?? { weight: 0 }
+    total += 3.5 * weight * time / 3600000
     last[workout] = s.at
   }
-  return Math.round(3.5 * bodyWeight * time / 3600000)
+  return Math.round(total)
 }
 
 // Days trained in each of the last eight weeks, oldest first. Weeks start on Monday.
@@ -212,6 +274,7 @@ export function records(sets, now) {
 }
 
 export const isBarbell = name => barbell.some(b => same(b, name))
+export const isBodyweight = name => bodyweight.some(b => same(b, name))
 
 // Plates for each side, heaviest first; `left` is what standard plates cannot make up.
 // shortcut: assumes a 20 kg bar and 25 to 1.25 kg plates; make them settings if your gym differs.
@@ -237,12 +300,17 @@ const validRoutine = r => r && typeof r.name === 'string' && r.name.trim() !== '
   r.exercises.every(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].trim() !== '' && e.length > 1 &&
     e.slice(1).every((n, i, rest) => Number.isInteger(n) ? n > 0 && n < 1000 : typeof n === 'string' && i > 0 && i === rest.length - 1))
 
-// Backups made before routines existed are a plain list of sets, and later ones may lack notes.
+const validMeasure = m => m && typeof m === 'object' && Number.isFinite(new Date(m.at).getTime()) && typeof m.at === 'number' &&
+  Object.entries(m).every(([key, v]) => key === 'at' || Object.hasOwn(measures, key) && Number.isFinite(v) && v >= measures[key][2] && v <= measures[key][3])
+
+// Backups made before routines existed are a plain list of sets, and later ones may lack notes, measurements and the workout order.
 export function readBackup(data) {
-  const { sets, routines, notes = {} } = Array.isArray(data) ? { sets: data, routines: [] } : data ?? {}
+  const { sets, routines, notes = {}, measurements = [], order = null } = Array.isArray(data) ? { sets: data, routines: [] } : data ?? {}
   if (!Array.isArray(routines) || !routines.every(validRoutine)) throw new Error('This file is not a workout backup.')
   if (!notes || typeof notes !== 'object' || !Object.values(notes).every(n => typeof n === 'string')) throw new Error('This file is not a workout backup.')
-  return { sets: merge([], sets), routines, notes }
+  if (!Array.isArray(measurements) || !measurements.every(validMeasure)) throw new Error('This file is not a workout backup.')
+  if (order !== null && !(Array.isArray(order) && order.every(n => typeof n === 'string'))) throw new Error('This file is not a workout backup.')
+  return { sets: merge([], sets), routines, notes, measurements: measurements.toSorted((a, b) => a.at - b.at), order }
 }
 
 // Restoring a backup adds what is missing and never removes a logged set.
