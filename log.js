@@ -1,9 +1,10 @@
-import { barbell, bodyweight, library, light, splits, swaps, typical, eachHand } from './exercises.js?v=18'
+import { barbell, bodyweight, library, light, splits, swaps, typical, eachHand } from './exercises.js?v=19'
 export { splits }
 
-// A set is { exercise, weight, reps, at, session, set, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
+// A set is { exercise, weight, reps, at, session, set, routine, warmup }, where `at` (ms timestamp) also identifies it. `warmup` is only there when true.
 // `session` is when its workout started; sets logged before that was saved have none and go by calendar day.
 // `set` is its row in that workout, because sets can be ticked out of order; older sets lack it and go by time.
+// `routine` is the name of the workout it was logged in; older sets lack it.
 // shortcut: the feed, records and graphs still go by calendar day, so training past midnight splits in two there; use `session` if that matters.
 const day = at => new Date(at).toDateString()
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -149,6 +150,35 @@ export function trained(sets) {
   return byType(sets).filter(([type, n]) => n && type !== 'Other').sort((a, b) => b[1] - a[1]).slice(0, 3).map(([type]) => type).join(', ') || 'Workout'
 }
 
+// The routine to do next: { name, exercises, last, at }, the one after the latest workout that was a known routine. Null if there is none.
+// A built-in routine is followed by the next in its split, using the user's own version if one has the same name; other own routines go in list order.
+export function nextRoutine(sets, own) {
+  const lists = { ...Object.assign({}, ...Object.values(splits)), ...Object.fromEntries(own.map(r => [r.name, r.exercises])) }
+  const cycles = [...Object.values(splits).map(Object.keys), own.map(r => r.name)]
+  const workouts = new Map()
+  for (const s of [...sets].sort((a, b) => b.at - a.at)) {
+    const workout = s.session ?? day(s.at)
+    workouts.set(workout, [...(workouts.get(workout) ?? []), s])
+  }
+  for (const done of workouts.values()) {
+    const last = Object.hasOwn(lists, done[0].routine ?? '') ? done[0].routine : closest(done, lists)
+    if (!last) continue
+    const cycle = cycles.find(c => c.includes(last))
+    const name = cycle[(cycle.indexOf(last) + 1) % cycle.length]
+    return { name, exercises: lists[name], last, at: done[0].at }
+  }
+  return null
+}
+
+// For workouts without a known name: the routine sharing most exercises, if that is two or more and at least half of what was done.
+function closest(done, lists) {
+  const names = [...new Set(done.map(s => s.exercise))]
+  const shared = list => names.filter(n => list.some(([e]) => same(e, n))).length
+  const [best] = Object.keys(lists).sort((a, b) => shared(lists[b]) - shared(lists[a]))
+  const most = shared(lists[best])
+  return most >= 2 && most >= names.length / 2 ? best : undefined
+}
+
 // Estimated kcal: 3.5 METs (2024 Compendium of Physical Activities, weight training of 8 to 15 reps) x body weight x hours.
 // Time runs from the start of the workout to its last set, and a break counts for ten minutes at most.
 export function calories(sets, bodyWeight) {
@@ -195,7 +225,7 @@ export function plates(weight) {
 const valid = s => s && typeof s.exercise === 'string' && s.exercise.trim() !== '' &&
   Number.isFinite(s.weight) && s.weight >= 0 && Number.isInteger(s.reps) && s.reps > 0 &&
   Number.isFinite(new Date(s.at).getTime()) && typeof s.at === 'number' &&
-  (s.warmup === undefined || typeof s.warmup === 'boolean') && (s.session === undefined || Number.isFinite(s.session)) && (s.set === undefined || Number.isInteger(s.set))
+  (s.warmup === undefined || typeof s.warmup === 'boolean') && (s.session === undefined || Number.isFinite(s.session)) && (s.set === undefined || Number.isInteger(s.set)) && (s.routine === undefined || typeof s.routine === 'string')
 
 // Rep targets may be left blank, given as one number, or typed in either order.
 export function routineItem(exercise, sets, from, to, cue) {

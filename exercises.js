@@ -80,17 +80,18 @@ export const library = {
 // Splits and their workouts: [exercise, sets, fewest reps, most reps, cue]. Leave the reps out for sets to failure; the cue is optional.
 // Push pull legs follows ATHLEAN-X's guide: https://athleanx.com/images/PPLCompleteGuide.pdf
 // Where it says 2-3 sets this uses 3, and its rotating leg exercises are split into Legs 1 and Legs 2.
+// The order matters: the next workout suggested is the one after the last one done. Push comes first here by choice; the guide starts with pull.
 export const splits = {
   'Push pull legs': {
-    'Pull 1': [['Deadlift', 1, 5, 5, 'Do 4 warm-up sets first. The work set is about 80% of your max.'], ['Chest-Supported Row', 3, 8, 10], ['Dumbbell Pullover', 3, 10, 12], ['Dumbbell High Pull', 3, 10, 12],
-      ['Biceps Chin Curl', 3, 'To failure. Superset with Overhead Triceps Extension.'], ['Overhead Triceps Extension', 3, 10, 12, 'Superset with Biceps Chin Curl.'], ['Angels and Devils', 3, 15, 20]],
     'Push 1': [['Bench Press', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['High-to-Low Cable Crossover', 3, 10, 12], ['Dumbbell Shoulder Press', 4, 8, 10, 'Standing.'], ['1½ Lateral Raise', 3, 12, 15, 'Use a light weight.'],
       ['Lying Triceps Extension', 3, 10, 12, 'To failure. Superset with Waiter Curl.'], ['Waiter Curl', 3, 10, 12, 'Superset with Lying Triceps Extension.'], ['Band External Rotation', 3, 15, 20]],
+    'Pull 1': [['Deadlift', 1, 5, 5, 'Do 4 warm-up sets first. The work set is about 80% of your max.'], ['Chest-Supported Row', 3, 8, 10], ['Dumbbell Pullover', 3, 10, 12], ['Dumbbell High Pull', 3, 10, 12],
+      ['Biceps Chin Curl', 3, 'To failure. Superset with Overhead Triceps Extension.'], ['Overhead Triceps Extension', 3, 10, 12, 'Superset with Biceps Chin Curl.'], ['Angels and Devils', 3, 15, 20]],
     'Legs 1': [['Squat', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['Hip Thrust', 3, 8, 10], ['Reverse Lunge', 3, 10, 12, 'Reps are for each leg.'], ['Single-Leg Romanian Deadlift', 3, 10, 12, 'Reps are for each leg.'], ['Standing Calf Raise', 3, 15, 20]],
-    'Pull 2': [['Snatch-Grip Deadlift', 3, 8, 8, 'Keep it light. Up to 5 sets.'], ['Pull-Up', 3, 6, 8, 'Add weight if you can do more than 8.'], ['Gorilla Row', 3, 10, 12, 'Reps are for each arm.'], ['Straight-Arm Pulldown', 3, 12, 15],
-      ['Barbell Curl', 3, 6, 8, 'Superset with Triceps Pushdown.'], ['Triceps Pushdown', 3, 10, 12, 'Superset with Barbell Curl.'], ['Face Pull', 3, 15, 20]],
     'Push 2': [['Overhead Press', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['Underhand Dumbbell Bench Press', 3, 8, 10], ['Abduction Row', 3, 8, 10, 'Reps are for each arm.'], ['Dumbbell Floor Fly', 3, 10, 12],
       ['Close-Grip Bench Press', 3, 6, 8, 'Superset with Dumbbell Curl.'], ['Dumbbell Curl', 3, 10, 12, 'Superset with Close-Grip Bench Press. Any curl works.'], ['Push-Up Plus', 3, 'To failure.']],
+    'Pull 2': [['Snatch-Grip Deadlift', 3, 8, 8, 'Keep it light. Up to 5 sets.'], ['Pull-Up', 3, 6, 8, 'Add weight if you can do more than 8.'], ['Gorilla Row', 3, 10, 12, 'Reps are for each arm.'], ['Straight-Arm Pulldown', 3, 12, 15],
+      ['Barbell Curl', 3, 6, 8, 'Superset with Triceps Pushdown.'], ['Triceps Pushdown', 3, 10, 12, 'Superset with Barbell Curl.'], ['Face Pull', 3, 15, 20]],
     'Legs 2': [['Squat', 4, 4, 6, 'Stop 1–2 reps short of failure.'], ['Hip Thrust', 3, 8, 10], ['Reverse Lunge', 3, 10, 12, 'Reps are for each leg.'], ['Slick Floor Bridge Curl', 3, 'To failure.'], ['Seated Calf Raise', 3, 15, 20]],
   },
   'Upper lower': {

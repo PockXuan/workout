@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, calories, isBarbell, merge } from './log.js'
+import { alternatives, swap, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, plates, newExercise, routineItem, readItem, readBackup, weeks, trained, records, calories, nextRoutine, isBarbell, merge } from './log.js'
 import { guide } from './guides.js'
 import { closeUp, drawn, parts, picture } from './body.js'
 import { barbell, bodyweight, library, splits, swaps, typical, eachHand } from './exercises.js'
@@ -196,6 +196,25 @@ test('calories count training time, not long breaks or the time between workouts
   assert.equal(calories(done(false, 5, 10, 20, 30), 80), 117) // older sets: from the first one
   assert.equal(calories([...done(false, 0, 6), ...done(false, 1440, 1446)], 100), 70)
   assert.equal(calories([], 80), 0)
+})
+test('the next routine follows the last one done', () => {
+  const did = (routine, t = at(5, 9), names = ['Squat']) => names.map((n, i) => ({ ...set(n, 80, t + i), session: t, ...(routine && { routine }) }))
+  const next = (sets, own = []) => nextRoutine(sets, own)?.name
+  const order = ['Push 1', 'Pull 1', 'Legs 1', 'Push 2', 'Pull 2', 'Legs 2']
+  order.forEach((name, i) => assert.equal(next(did(name)), order[(i + 1) % 6]))
+  assert.equal(next(did('Upper')), 'Lower')
+  assert.equal(next([...did('Pull 1', at(6, 9)), ...did('Push 1')]), 'Legs 1')
+  // The user's own version of a built-in routine is used, and other own routines rotate among themselves.
+  const mine = [{ name: 'Pull 1', exercises: [['Shrug', 3]] }, { name: 'A', exercises: [['Shrug', 3]] }, { name: 'B', exercises: [['Shrug', 3]] }]
+  assert.deepEqual(nextRoutine(did('Push 1'), mine).exercises, [['Shrug', 3]])
+  assert.equal(next(did('A'), mine), 'B')
+  // Older sets have no name, so it goes by what was done; anything unrecognised is skipped.
+  const push = splits['Push pull legs']['Push 1'].map(([e]) => e)
+  assert.equal(next(did(null, at(5, 9), push.slice(0, 4))), 'Pull 1')
+  assert.equal(next([...did('Workout', at(6, 9), ['Shrug']), ...did('Push 1')]), 'Pull 1')
+  assert.equal(next(did(null)), undefined)
+  assert.equal(next([]), undefined)
+  assert.throws(() => merge([], [{ ...sets[0], routine: 1 }]))
 })
 test('merge keeps logged sets, adds missing ones, rejects bad files', () => {
   assert.deepEqual(merge(sets.slice(2), sets), sets)

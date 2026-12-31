@@ -177,11 +177,13 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
     <p id="remind-text"></p>
     <button id="remind-export" class="primary" type="button">Export Backup</button>
   </div>
+  <div class="next"></div>
   <div id="feed"></div>
 </main>
 <main id="log" hidden>
 <section id="start">
   <header><div><h1>Workout</h1></div></header>
+  <div class="next"></div>
   <h2>Quick Start</h2>
   <button id="empty" class="outline" type="button">Start Empty Workout</button>
   <h2>Exercises</h2>
@@ -299,9 +301,9 @@ svg.line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: 
 </nav>
 <script type="module">
 // Bump v here, in log.js and in sw.js whenever a script changes, or a new page can run with an old cached one.
-import { alternatives, swap, working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, calories, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=18'
-import { guide } from './guides.js?v=18'
-import { picture, closeUp } from './body.js?v=18'
+import { alternatives, swap, working, muscles, backupDue, onDay, exercises, canonicalName, inOrder, lastSession, progress, trained, weeks, records, calories, nextRoutine, plates, splits, isBarbell, newExercise, routineItem, readItem, readBackup, merge } from './log.js?v=19'
+import { guide } from './guides.js?v=19'
+import { picture, closeUp } from './body.js?v=19'
 
 const $ = id => document.getElementById(id)
 const load = () => JSON.parse(localStorage.getItem('sets') ?? '[]')
@@ -348,6 +350,7 @@ function render() {
   $('editor').hidden = !!draft || !editing
   $('workout').hidden = !draft || finishing
   $('finished').hidden = !draft || !finishing
+  renderNext()
   renderFeed()
   renderStart()
   renderPickers()
@@ -388,6 +391,16 @@ const burned = sets => loadBodyWeight() ? kcal(sets) : make('button', { type: 'b
   $('body-weight').scrollIntoView({ block: 'center' })
   $('body-weight').focus({ preventScroll: true })
 } })
+
+function renderNext() {
+  const next = draft ? null : nextRoutine(load(), loadRoutines())
+  for (const box of document.querySelectorAll('.next')) box.replaceChildren(...(next ? [
+    make('h2', { textContent: 'Next Workout' }),
+    make('div', { className: 'routine' },
+      make('div', { className: 'row' }, make('b', { textContent: next.name }), make('span', { className: 'quiet', textContent: `Last: ${next.last}, ${new Date(next.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` })),
+      make('p', { textContent: next.exercises.map(([e]) => e).join(', ') }),
+      make('button', { type: 'button', className: 'primary', textContent: `Start ${next.name}`, onclick: () => { showTab('log'); begin(next.name, next.exercises) } }))] : []))
+}
 
 // shortcut: shows the 30 latest days; older ones are in the Profile calendar.
 function renderFeed() {
@@ -602,7 +615,7 @@ function exerciseCard(e, index, last) {
       } else {
         if (!weight.reportValidity() || !reps.reportValidity()) return
         const at = Date.now()
-        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at, session: draft.started, set: i, ...(row.warmup && { warmup: true }) }])) return
+        if (!save([...load(), { exercise: e.exercise, weight: row.weight, reps: row.reps, at, session: draft.started, set: i, routine: draft.name, ...(row.warmup && { warmup: true }) }])) return
         row.at = at
         charted = e.exercise
         startRest(restFor(e.exercise))
